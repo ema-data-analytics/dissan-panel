@@ -28,7 +28,7 @@ independientes del mismo dato. Si no dicen lo mismo, eso es el hallazgo.
 CADA CONTROL ES UNA PREGUNTA QUE TIENE QUE DAR CERO. Si da una, el
 push se corta. Ninguno es una regla de conducta.
 """
-import sys, os, re, json, datetime
+import sys, os, re, json, datetime, zipfile
 
 try:
     from openpyxl import load_workbook
@@ -50,11 +50,93 @@ GUIONES = ('—', '–', '-')
 
 fallas = []
 medido = dict(archivos=0, columnas=0, celdas=0, comparadas=0, numeros=0,
-              fechas=0, codigos=0, plata=0, titulos=0, filas=0)
+              fechas=0, codigos=0, plata=0, titulos=0, filas=0,
+              hojas_con_panel=0, libros_con_bookviews=0)
 
 
 def falla(archivo, clase, que):
     fallas.append((archivo, clase, que))
+
+
+# ------------------------------------------------------------------ #
+def revisar_seleccion_del_panel(nombre, ruta):
+    """EL PANEL CONGELADO TIENE QUE DECIR QUE HAY SELECCIONADO ADENTRO.
+
+    02/12/2026. DISSAN reclamo dos veces, con el error en la mano, que no
+    podia copiar datos del Excel: «Esta accion no funcionara en selecciones
+    multiples». El 17/11 lo atribui a la TABLA de Excel, la saque, y el
+    mensaje volvio el 02/12. No era la tabla.
+
+    Medido ese dia sobre el archivo real bajado de la pantalla publicada
+    (subdiario-de-iva-ventas-noviembre-2026.xlsx, 28.564 bytes): las dos
+    hojas declaraban <pane ... activePane="bottomLeft"> y la cadena
+    "<selection" NO APARECIA NI UNA VEZ en todo el libro. Sin ese dato, la
+    unica seleccion que vale es la implicita del panel de ARRIBA, asi que
+    el libro abre con una celda marcada en cada panel: eso YA ES una
+    seleccion multiple, antes de que el que mira toque nada.
+
+    openpyxl y ExcelJS —las dos implementaciones de referencia, medidas el
+    mismo dia— escriben SIEMPRE el <selection> del panel activo al lado del
+    <pane>. Nosotros eramos los unicos que no.
+
+    Se lee el XML EN CRUDO del zip a proposito: openpyxl rellena valores por
+    defecto al leer, asi que preguntarselo a el seria preguntarle a una capa
+    que inventa lo que falta. Esto mide lo que Excel recibe de verdad.
+    """
+    try:
+        z = zipfile.ZipFile(ruta)
+    except Exception as e:
+        falla(nombre, 'el_archivo_no_abre_como_zip',
+              'un .xlsx es un zip y este no se pudo abrir: %s' % str(e)[:80])
+        return
+    with z:
+        try:
+            wbx = z.read('xl/workbook.xml').decode('utf-8', 'replace')
+        except KeyError:
+            falla(nombre, 'sin_workbook_xml',
+                  'el zip no trae xl/workbook.xml: no es un libro de Excel.')
+            return
+
+        # 2) LA HOJA ACTIVA SE DECLARA. Con dos o mas hojas marcadas a la
+        #    vez Excel las AGRUPA, escribe en todas juntas y contesta el
+        #    mismo mensaje de seleccion multiple.
+        if '<bookViews>' not in wbx:
+            falla(nombre, 'libro_sin_hoja_activa_declarada',
+                  'xl/workbook.xml no trae <bookViews><workbookView activeTab>. '
+                  'Cual hoja abre activa queda librado al valor por defecto y a '
+                  'lo que diga cada tabSelected; con dos marcadas Excel las '
+                  'agrupa y vuelve el mensaje de selecciones multiples.')
+        else:
+            medido['libros_con_bookviews'] += 1
+
+        marcadas = 0
+        for parte in sorted(n for n in z.namelist()
+                            if re.match(r'xl/worksheets/sheet\d+\.xml$', n)):
+            s = z.read(parte).decode('utf-8', 'replace')
+            if '<sheetView ' in s and 'tabSelected="1"' in s:
+                marcadas += 1
+            paneles = s.count('<pane ')
+            if not paneles:
+                continue
+            medido['hojas_con_panel'] += 1
+            selecciones = s.count('<selection')
+            if selecciones < paneles:
+                falla(nombre, 'panel_congelado_sin_seleccion',
+                      '%s declara %d panel(es) congelado(s) y %d <selection>. El '
+                      'panel activo no dice que tiene seleccionado, asi que el '
+                      'libro abre con una celda marcada en cada panel: Excel lo '
+                      'lee como SELECCION MULTIPLE y no deja copiar. Es el '
+                      'reclamo de DISSAN del 17/11 y del 02/12.'
+                      % (parte.split('/')[-1], paneles, selecciones))
+
+        # 1) UNA SOLA HOJA MARCADA. Se mide aparte del bookViews porque son
+        #    dos formas distintas de terminar con las hojas agrupadas.
+        if marcadas > 1:
+            falla(nombre, 'hojas_agrupadas',
+                  '%d hojas traen tabSelected="1". Excel abre el libro con las '
+                  'dos agrupadas: lo que se escribe cae en todas a la vez y '
+                  'copiar devuelve "no funcionara en selecciones multiples".'
+                  % marcadas)
 
 
 # ------------------------------------------------------------------ #
@@ -185,6 +267,7 @@ def revisar(ruta):
               'no hay un libro de Excel.' % str(e)[:120])
         return
     medido['archivos'] += 1
+    revisar_seleccion_del_panel(nombre, ruta)
     ws = wb.worksheets[0]
 
     # ---- la pantalla con la que se compara, PRIMERO -----------------
@@ -691,6 +774,22 @@ def main():
               medido['celdas'], medido['comparadas'], medido['numeros'],
               medido['fechas'], medido['codigos'], medido['plata'],
               medido['titulos']))
+
+    # EL PANEL CONGELADO SE DECLARA, PASE O NO PASE.              02/12/2026
+    # Mismo motivo que la fila de totales el 14/11: si ningun archivo trajera
+    # panel congelado, este control no habria mirado nada y "0 fallas" seria
+    # un pase, no una medicion.
+    if medido['hojas_con_panel']:
+        pie += ('\n  el panel congelado: %d hoja(s) con panel congelado, las %d con su '
+                '<selection> declarado · %d libro(s) con la hoja activa declarada en '
+                '<bookViews>. Es lo que evita que Excel abra con una celda marcada en '
+                'cada panel y conteste "no funcionara en selecciones multiples".'
+                % (medido['hojas_con_panel'], medido['hojas_con_panel'],
+                   medido['libros_con_bookviews']))
+    else:
+        pie += ('\n  el panel congelado: NINGUN archivo trajo panel congelado en esta '
+                'corrida, asi que ESE CONTROL NO SE EJERCITO. No es un pase: es un '
+                'control que no llego a mirar.')
 
     # LA FILA DE TOTALES SE DECLARA, PASE O NO PASE.              14/11/2026
     # Hoy esta puerta canto "0 fallas" el mismo dia que se le agrego el

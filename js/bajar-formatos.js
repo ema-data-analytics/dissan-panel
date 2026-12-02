@@ -234,6 +234,13 @@ function bajarXlsx(hojas){
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" ' +
       'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+      /* `bookViews` DICE CUAL HOJA ESTA ACTIVA, Y VA ANTES DE `sheets`.
+         Sin el, la hoja activa queda librada al valor por defecto y a lo que
+         diga cada `tabSelected`. Con dos o mas hojas agrupadas, Excel
+         tambien contesta "Esta accion no funcionara en selecciones
+         multiples" y escribe en todas a la vez. Lo escriben openpyxl y
+         ExcelJS; nosotros no lo escribiamos.                     02/12/2026 */
+      '<bookViews><workbookView activeTab="0"/></bookViews>' +
       '<sheets>' + nombres.map(function(n, i){
         return '<sheet name="' + n + '" sheetId="' + (i+1) + '" r:id="rId' + (i+1) + '"/>';
       }).join('') + '</sheets></workbook>' },
@@ -415,6 +422,24 @@ function bajarUnaHoja(hoja){
     '<sheetViews><sheetView workbookViewId="0"' + (hoja.primera ? ' tabSelected="1"' : '') + '>' +
       '<pane ySplit="' + filaEnc + '" topLeftCell="A' + (filaEnc + 1) +
       '" activePane="bottomLeft" state="frozen"/>' +
+      /* EL PANEL CONGELADO SIN `selection` DEJA LA HOJA CON DOS PANELES
+         SELECCIONADOS A LA VEZ.                                  02/12/2026
+         =================================================================
+         `activePane="bottomLeft"` dice cual es el panel activo y NO decia
+         que hay seleccionado adentro. Sin ese dato, el `selection` que vale
+         es el implicito del panel de ARRIBA (A1), asi que el libro abre con
+         una celda marcada en cada panel: eso es una SELECCION MULTIPLE, y
+         Excel contesta "Esta accion no funcionara en selecciones multiples"
+         a la primera copia, sin que el que mira haya hecho nada raro.
+         Medido el 02/12 sobre el archivo real bajado de la pantalla
+         publicada (28.564 bytes): `<selection` no aparecia en ninguna de las
+         dos hojas. openpyxl y ExcelJS —las dos implementaciones de
+         referencia— escriben SIEMPRE el `selection` del panel activo al lado
+         del `pane`. Nosotros eramos los unicos que no.
+         El 17/11 se saco la tabla de Excel por ESTE MISMO mensaje y el
+         mensaje siguio: la tabla no era la causa, o no era la unica. */
+      '<selection pane="bottomLeft" activeCell="A' + (filaEnc + 1) +
+      '" sqref="A' + (filaEnc + 1) + '"/>' +
     '</sheetView></sheetViews>' +
     '<sheetFormatPr defaultRowHeight="15"/>' +
     ((hoja.anchos || []).length ? cols : '') +
