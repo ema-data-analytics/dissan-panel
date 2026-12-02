@@ -87,30 +87,57 @@ const DESATENDIDO = process.argv.includes('--desatendido');
 const iSolo = process.argv.indexOf('--solo');
 const SOLO = iSolo !== -1 ? (process.argv[iSolo + 1] || '').toLowerCase() : null;
 
-const PUERTAS = [
-  ['el acceso',                          'node',    'control/acceso.js'],
-  ['lo publicado',                       'node',    'control/publicado.js'],
-  ['el control del control de lo publicado', 'node','control/publicado-senuelos.js'],
-  ['el alcance',                         'node',    'control/alcance.js'],
-  ['el control del control del alcance', 'node',    'control/alcance-senuelos.js'],
-  ['las edge functions',                 'node',    'control/edge.js'],
-  ['los rotulos',                        'node',    'control/rotulo.js'],
-  ['las cifras publicadas',              'node',    'control/cifra.js'],
-  ['el control del control del archivo', 'python3', 'control/archivo-senuelos.py'],
-  ['el control del control del pdf',     'node',    'control/pdf-senuelos.js'],
-  ['las pantallas',                      'node',    'control/pantallas.js'],
-  ['el archivo bajado',                  'node',    'control/archivo.js'],
-  ['el aviso en vivo',                   'node',    'control/envivo.js'],
-  ['las firmas',                         'node',    'control/firmas.js'],
-  ['los pasos en vivo',                  'node',    'control/vivo.js'],
-  ['el dictado',                         'node',    'control/voz.js'],
-  ['la lectura de listas',               'node',    'control/listas.js'],
-  /* PUERTA 18, 16/11/2026. Carga cada pantalla con datos y SIN datos, y exige
-     que ninguna seccion desaparezca en silencio. Va en el reloj igual que en
-     la puerta: el pre-push mide cuando yo pusheo, y entre push y push no mide
-     nadie — el 10/11 el Tablero estuvo nueve horas caido por eso. */
-  ['la pantalla vacia',                  'node',    'control/vacio.js'],
-];
+/* LA LISTA SALE DEL PRE-PUSH, NO DE ACA.                       02/12/2026
+   =====================================================================
+   HASTA HOY ERAN DOS LISTAS ESCRITAS A MANO, Y SE HABIAN SEPARADO. Aca
+   habia 18 puertas y el pre-push ya corria 23: `el camino del usuario`,
+   `las clases sin estilo`, `los rotulos en pantalla`, `las variables de
+   css`, `que las partes sumen` y `el ipc` NO LAS CORRIA EL RELOJ. O sea
+   que a esas seis se les envejecia la medicion sola hasta el ambar, y el
+   push se cortaba por una puerta que el reloj no podia refrescar.
+   Encima, la lista de adentro de api_estado_del_sistema() tenia las
+   mismas 18, asi que esas seis CORRIAN Y NO SE MOSTRABAN: si una
+   empezaba a fallar, el semaforo no la iba a mostrar — el golpe del
+   10/11 (el Tablero nueve horas caido con doce puertas alrededor), esta
+   vez en el control del control.
+   Es el defecto del 30/10 con `listas` por tercera vez: dos copias de la
+   misma cosa se separan con el tiempo. Y es la regla del 14/11 —cuando
+   una lista escrita a mano muerde, no se le agrega un nombre mas: se
+   reemplaza por la convencion—. La convencion es el renglon `correr` del
+   pre-push, que es la puerta de verdad. Si maniana le agrego una puerta
+   ahi, el reloj la toma sola; si le saco una, deja de correrla sola.
+
+   NO PUEDE DAR UNA LISTA VACIA EN SILENCIO: un reloj que no parsea nada
+   imprimiria "LAS 0 PASARON", que es el verde falso mas barato que hay.
+   Por eso corta si saca menos de 15. */
+const fs = require('fs');
+const PRE_PUSH = path.join(RAIZ, '.githooks', 'pre-push');
+
+function puertasDelPrePush(){
+  let texto;
+  try { texto = fs.readFileSync(PRE_PUSH, 'utf8'); }
+  catch (e){
+    console.log('NO PUDE LEER ' + PRE_PUSH + ': ' + e.message);
+    console.log('El reloj no se inventa la lista de puertas. No corrio ninguna.');
+    process.exit(2);
+  }
+  /* los `correr` siguen en varios renglones con `\` al final: se unen primero */
+  const unido = texto.replace(/\\\r?\n\s*/g, ' ');
+  const salida = [];
+  for (const l of unido.split('\n')){
+    const m = /^\s*correr\s+"([^"]+)"\s+(\S+)\s+(\S+)\s+(\S+)/.exec(l);
+    if (m) salida.push([m[1], m[3], m[4]]);   /* nombre, interprete, archivo */
+  }
+  if (salida.length < 15){
+    console.log('SOLO SAQUE ' + salida.length + ' puertas de ' + PRE_PUSH + ', y tiene que haber 15 o mas.');
+    console.log('Eso es que el formato del renglon `correr` cambio y este parser quedo viejo.');
+    console.log('No corro nada: una lista a medias da un verde falso.');
+    process.exit(2);
+  }
+  return salida;
+}
+
+const PUERTAS = puertasDelPrePush();
 
 /* la linea "midio:" de cada control, que es lo que se guarda como prueba
    de QUE se midio en esa corrida */
