@@ -65,6 +65,35 @@ async function main(){
     console.log('  Entonces NO SE SABE si esta probado, y no saber NO es que ande.');
     console.log('  Si te preguntan "probaste? funciona?", la respuesta es NO hasta');
     console.log('  haber corrido: node control/todos.js');
+
+    /* Y ANTES DE MANDAR A BUSCAR A CIEGAS, DECIR QUE ENCONTRE.      02/12/2026
+       La causa casi siempre es la misma y costo el mismo rato TRES VECES en
+       dos dias: el contenedor de la sesion es efimero, se lleva puesto
+       /home/claude/.claudebase.pw, y entonces 6 de las 16 puertas no pueden
+       medir nada y las otras 10 no pueden ni anotar su corrida (HTTP 401):
+       pasan sin dejar rastro, que es lo peor. El semaforo salia vacio y habia
+       que deducir por que. Un control que dice «no esta» sin decir que
+       encontro manda a buscar a ciegas (16/11). */
+    try {
+      const fs = require('fs'), path = require('path');
+      const donde = [process.env.CLAUDEBASE_PW, '/home/claude/.claudebase.pw',
+                     path.join(process.env.HOME || '/root', '.claudebase.pw')].filter(Boolean);
+      const hay = donde.find(f => fs.existsSync(f));
+      const credenciales = /Invalid login credentials|HTTP 40[01]/i.test(e.message || '');
+      if (!hay || credenciales){
+        console.log('');
+        console.log('  LO QUE ENCONTRE: la clave del usuario de control ' +
+                    (!hay ? 'NO ESTA en disco.' : 'esta en ' + hay + ' pero la base la rechaza.'));
+        console.log('  Es lo de siempre: el contenedor es efimero y se la lleva, o se');
+        console.log('  regenero en OTRA sesion y la de aca quedo vieja. Son dos pasos:');
+        console.log('');
+        console.log('    node control/clave-de-control.js        # escribe la clave e imprime el SQL');
+        console.log('    <pegar ese update en el conector de Supabase>');
+        console.log('    node control/clave-de-control.js --probar');
+        console.log('');
+        console.log('  La clave NO pasa por el chat: lo unico que se imprime es el hash.');
+      }
+    } catch (x){ /* que el aviso no rompa al que avisa */ }
     return;
   }
   if (!Array.isArray(filas) || !filas.length){
