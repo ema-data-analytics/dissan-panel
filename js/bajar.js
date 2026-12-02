@@ -555,6 +555,7 @@ function bajarAExcel(tabla, boton){
         bajarNombreArchivo(titulo) + '.xlsx');
       boton.textContent = 'Bajado \u00b7 ' + d.filas.length;
       setTimeout(function(){ boton.textContent = rotulo; }, 5000);
+      bajarAvisoVistaProtegida(boton);
     });
   }).catch(function(e){
     boton.textContent = 'No se pudo: ' + (e.message || e);
@@ -674,7 +675,13 @@ function bajarPonerBotones(){
       '<button type="button" class="bajar-btn" data-que="excel">' + BAJAR_ICONO_XLS +
       'Excel</button>' +
       '<button type="button" class="bajar-btn" data-que="pdf">' + BAJAR_ICONO_PDF +
-      'PDF</button>';
+      'PDF</button>' +
+      /* ARRANCA OCULTO Y SE PRENDE RECIEN DESPUES DE BAJAR.      02/12/2026
+         El aviso no es un cartel permanente: en 23 pantallas y ~40 grillas
+         seria ruido, y un cartel que esta siempre se deja de leer -la misma
+         razon por la que una puerta que grita siempre se apaga-. Aparece en
+         el momento en que sirve: cuando el archivo ya esta en Descargas. */
+      '<span class="bajar-nota" hidden>' + BAJAR_AVISO_VISTA + '</span>';
 
     (function(tabla, barra){
       barra.addEventListener('click', function(ev){
@@ -706,6 +713,45 @@ var BAJAR_ICONO_XLS =
   'stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/>' +
   '<path d="M7.5 10.5 12 15l4.5-4.5"/><path d="M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/></svg>';
 var BAJAR_ICONO_PDF = BAJAR_ICONO_XLS;
+
+/* EL AVISO DE LA VISTA PROTEGIDA DE EXCEL.                       02/12/2026
+
+   DISSAN aviso que el Excel que baja el panel "no te permite hacer nada: ni
+   copiar, ni agregar hojas". MEDIDO sobre el archivo que genera este mismo
+   codigo, abriendolo como lo que es -un zip-: NO trae `sheetProtection`, ni
+   `workbookProtection`, ni `lockStructure`, ni `fileSharing
+   readOnlyRecommended`, ni `protectedRange`. Y se puede usar entero: se le
+   copio un bloque, se le AGREGO UNA HOJA, se guardo y se volvio a abrir con
+   las 3 hojas y los 257 renglones intactos; LibreOffice tambien lo abrio y lo
+   reescribio sin un solo aviso de reparacion.
+
+   O sea que el candado no esta en el archivo: es la VISTA PROTEGIDA de Excel,
+   que Windows le aplica a TODO archivo bajado de internet (la marca de zona
+   que el navegador le pega al descargarlo). En ese modo Excel bloquea copiar,
+   editar y agregar hojas a proposito, y por eso se ve igual que un archivo
+   protegido. No hay nada que se pueda escribir ADENTRO del .xlsx que lo
+   evite: la marca la pone el sistema, afuera.
+
+   Lo unico que si esta de nuestro lado es DECIRLO en el momento en que pasa,
+   en vez de que lo averigüen preguntandonos. La salida definitiva -agregar el
+   panel a Sitios de confianza, una sola vez- es de la maquina de ellos y esta
+   escrita en el documento del dia. */
+var BAJAR_AVISO_VISTA =
+  'Si Excel lo abre en Vista protegida, apretá «Habilitar edición» ' +
+  'en la barra amarilla y quedá editable. Para que no vuelva a pasar: botón ' +
+  'derecho sobre el archivo → Propiedades → Desbloquear.';
+
+/* UNA SOLA COPIA, llamada desde donde la descarga de verdad termino bien
+   (30/10, `listas`). Si el boton no esta en una barra -no deberia pasar- no
+   hace nada y no rompe la descarga: un aviso que rompe lo que acompaña es
+   peor que no tenerlo (10/11). */
+function bajarAvisoVistaProtegida(boton){
+  try {
+    var barra = boton && boton.closest && boton.closest('.bajar-barra');
+    var nota  = barra && barra.querySelector('.bajar-nota');
+    if (nota) nota.removeAttribute('hidden');
+  } catch (e){ /* en silencio */ }
+}
 
 (function(){
   function arrancar(){

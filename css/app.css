@@ -562,6 +562,20 @@ td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-n
 .bajar-barra .bajar-btn:disabled{ background:var(--caja); border-color:var(--borde); color:var(--gris) }
 .bajar-barra .bajar-btn svg{ width:14px; height:14px }
 
+/* EL AVISO DE LA VISTA PROTEGIDA DE EXCEL.                       02/12/2026
+   Toma su propio renglon (flex-basis 100%) para no empujar los botones, y
+   ENVUELVE en vez de cortarse: un rotulo cortado se lee como otro rotulo
+   (14/11, 24/11). `min-width:0` porque un item de flex no baja de su
+   contenido sin eso (10/11). Arranca con el atributo `hidden`, y la primera
+   regla de esta hoja -`[hidden]{display:none!important}`- le gana a
+   cualquier `display` de aca. */
+.bajar-barra .bajar-nota{
+  flex:1 1 100%; min-width:0; text-align:right;
+  color:var(--gris); font-size:11.5px; line-height:1.45;
+  overflow-wrap:anywhere;
+}
+.bajar-barra .bajar-nota b{ color:var(--texto); font-weight:600 }
+
 @media (max-width:900px){
   .fl-barra .fl-sep{ display:none }
   .fl-barra, .bajar-barra{ font-size:11.5px }
