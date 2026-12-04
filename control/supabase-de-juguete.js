@@ -1076,6 +1076,32 @@
     return a;
   })();
 
+  /* LA v2 DEL DETALLE: LAS DOS FECHAS.                          04/12/2026
+     Se arma DE la v1 -una sola copia, 30/10- y le cambia la columna `fecha`
+     por las dos que pidio DISSAN: `fecha_emis` y `fecha_cont`. Y le PLANTA
+     el caso que origina el cambio y que la v1 no podia tener: un comprobante
+     cuya EMISION cae en un mes ANTERIOR al del recorte -1 de cada 9, que es
+     la proporcion real medida: 18 de 171 en octubre 2024-. Sin esa fila el
+     control pasa sin haber visto nunca el renglon del que se trata todo
+     esto. La fecha contable es siempre >= la de emision: medido sobre los
+     15.657 comprobantes de compra, la emision NUNCA es posterior. */
+  RPC['api_subdiario_compras_gastos_v2'] = (function(){
+    return RPC['api_subdiario_compras_gastos_v1'].map(function(f, i){
+      var o = {}, k;
+      for (k in f) if (Object.prototype.hasOwnProperty.call(f, k)) o[k] = f[k];
+      o.fecha_cont = f.fecha;
+      o.fecha_emis = (i % 9 === 0)
+        ? '2024-0' + (8 + (i % 2)) + '-' + String((i % 28) + 1).padStart(2,'0')
+        : f.fecha;
+      delete o.fecha;
+      return o;
+    });
+  })();
+  /* Y SU CASO VACIO, que es la regla desde el 16/11: al agregar una
+     respuesta al juguete va tambien la vacia, o el control nunca ve la
+     pantalla sin datos -que es la que asusta-. */
+  RPC['api_subdiario_compras_gastos_v2_vacia'] = [];
+
   RPC['api_subdiario_ventas_v4'] = (function(){
     var a = [], i;
     var JUR = ['MENDOZA','SAN JUAN','SAN LUIS','BUENOS AIRES'];

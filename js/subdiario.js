@@ -58,10 +58,18 @@
    input type=date en esta automatizacion tiene la trampa del tipeo con
    barras (14/10); el type=month no la tiene.
 
-   COMPRAS VA POR FECHA CONTABLE. Con la fecha de emision, septiembre
-   daba 390 comprobantes y el contador tiene 403: adentro hay facturas
-   emitidas en julio y agosto que se registraron en septiembre. La
-   pantalla lo dice con letras, para que nadie lo tenga que suponer.
+   COMPRAS SE RECORTA POR FECHA CONTABLE Y MUESTRA LA FECHA DE EMISION.
+   Son dos cosas distintas y por eso se escriben las dos. EL RECORTE es la
+   fecha contable: con la de emision, septiembre daba 390 comprobantes y el
+   contador tiene 403, porque adentro hay facturas emitidas en julio y
+   agosto que se registraron en septiembre. LA COLUMNA es la fecha de
+   emision, pedido por DISSAN el 04/12/2026, textual: "El filto del
+   subdiario es por fecha contable pero debes colocar en el reporte la
+   Fecha de Emision de cada comprobante". Entonces un mes trae fechas de
+   meses anteriores -18 de los 409 de octubre 2026- y el orden es por la
+   fecha que SE VE: si se ordenara por la que recorta, despues del 29/10
+   aparecerian 13/08 y 01/09 y la columna se leeria al revi.
+   La pantalla lo dice con letras, para que nadie lo tenga que suponer.
    ===================================================================== */
 
 var SD_DEF = {
@@ -91,8 +99,12 @@ var SD_DEF = {
        Septiembre 2026 queda en $76,97, que es el numero exacto escrito el
        05/11. v2, v3 y v4 quedan vivas y sin tocar. */
     fn: 'api_subdiario_compras_v5',
-    nota: 'Va por <b>fecha contable</b>, no por fecha de emisión: adentro hay comprobantes ' +
-          'emitidos en meses anteriores que se registraron en este. Las órdenes de pago ' +
+    nota: 'La columna <b>FECHA</b> es la <b>fecha de emisión</b> del comprobante. ' +
+          'El mes se recorta por <b>fecha contable</b>, que es el período del subdiario, ' +
+          'así que adentro hay comprobantes <b>emitidos en meses anteriores</b> y ' +
+          'registrados en este: son 18 de los 409 de octubre 2026, con fechas de agosto y ' +
+          'septiembre. Los renglones salen ordenados por la fecha de emisión. Las órdenes ' +
+          'de pago ' +
           '(O/P) no entran, y las notas de crédito <b>restan</b>. El neto se <b>deriva del ' +
           'IVA</b> (IVA ÷ alícuota), que es la forma en que lo pide el contador; en los ' +
           'comprobantes en dólares eso deja centavos de deriva contra el neto propio de ' +
@@ -172,16 +184,30 @@ var SD_DEF = {
        contra sus $96.832.505,12. */
     extra: {
       titulo: 'Detalle de comprobantes por tipo de gasto',
-      fn: 'api_subdiario_compras_gastos_v1',
+      /* LA v2: LAS DOS FECHAS, CADA UNA CON SU ROTULO.            04/12/2026
+         Pedido por DISSAN, textual: "En el Detalle de Comprobantes coloca las
+         dos fechas, Fecha de Emision y Fecha Contable y coloca el rotulo
+         correspondiente". Es la grilla donde se discute un comprobante: una
+         fecha es la del papel y la otra la que define el periodo, y las dos
+         importan. VA CON NOMBRE NUEVO porque cambia el tipo de retorno -una
+         columna mas- y Postgres no deja reemplazar el retorno de una funcion;
+         la v1 queda viva y sin tocar. El RECORTE sigue siendo la fecha
+         contable: medido el 14/11, por fecha_emis octubre 2024 daba 162
+         renglones y $124.554.650,95 contra los 171 y $126.668.551,39 del
+         contador. */
+      fn: 'api_subdiario_compras_gastos_v2',
       nota: 'Son los comprobantes de compra que tienen <b>tipo de gasto</b> cargado en ' +
-            'Tango, con el mismo recorte del subdiario: <b>fecha contable</b>. La columna ' +
+            'Tango, con el mismo recorte del subdiario: <b>fecha contable</b>. Van las ' +
+            '<b>dos fechas</b>: <b>F. EMISION</b> es la del comprobante y <b>F. CONTABLE</b> ' +
+            'es la que define el período. La columna ' +
             '<b>IMPUTACION</b> es la descripción del tipo de gasto, no el código. ' +
             '<b>SIN_IMP</b> es el neto <b>más el exento</b>, y <b>OTROS_IMP</b> es lo que ' +
             'queda del total una vez sacados el neto, el exento y el IVA: percepciones e ' +
             'impuestos internos.',
       cols: [
-        { k:'imputacion',   r:'IMPUTACION', t:'txt'   },
-        { k:'fecha',        r:'FECHA',      t:'fecha' },
+        { k:'imputacion',   r:'IMPUTACION',  t:'txt'   },
+        { k:'fecha_emis',   r:'F. EMISION',  t:'fecha' },
+        { k:'fecha_cont',   r:'F. CONTABLE', t:'fecha' },
         { k:'tipo',         r:'T_COMP',     t:'cod'   },
         { k:'numero',       r:'N_COMP',     t:'cod'   },
         { k:'n_interno',    r:'N_INTERNO',  t:'cod'   },
@@ -375,7 +401,7 @@ function sdBloque(def, filas, ms, mes){
   /* `data-clave`: fecha, tipo y numero se REPITEN en la hoja de controles,
      para poder ir a buscar el renglon en la hoja 1. Una hoja de control con
      puros numeros y sin el comprobante al lado no sirve para nada. */
-  var CLAVE = { fecha:1, tipo:1, numero:1, comprobante:1 };
+  var CLAVE = { fecha:1, fecha_emis:1, fecha_cont:1, tipo:1, numero:1, comprobante:1 };
   for (var k = 0; k < def.cols.length; k++)
     h.push('<th'
          + ((def.cols[k].t === 'ctrl' || def.cols[k].t === 'deriva') ? ' data-no-baja' : '')
