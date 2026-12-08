@@ -1,5 +1,5 @@
 {
- "cuando": "2026-12-08T13:52:00-03:00",
+ "cuando": "2026-12-08T14:32:59-03:00",
  "navegador": true,
  "navegador_detalle": "list_connected_browsers a las 13:00: DOS Chrome conectados (9de05f8e y 21709a90, los dos Windows) y NINGUNO elegido para la sesion. Eso lo elige el usuario, no yo: se le pregunto y contesto «entra a cualquiera». select_browser sobre 9de05f8e («Browser 1») y navegacion de verdad a https://ema-data-analytics.github.io/dissan-panel/listas.html, que contesto. DECLARADO: en el panel PUBLICADO no se pudo leer lo nuevo de este push, porque todavia no estaba publicado; eso se vuelve a mirar en github.io despues del push.",
  "puente": false,

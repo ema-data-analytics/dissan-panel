@@ -95,12 +95,45 @@ function plantar(d){
   const hoy = new Date();
   const anios = [hoy.getFullYear(), hoy.getFullYear() - 1];
 
+  /* UN 5xx NO ES UN DEFECTO DE LA CIFRA: ES QUE NO LLEGO A CORRER. 08/12/2026
+     =====================================================================
+     Hoy esta puerta corto un push con «2026: la base no contesto (HTTP 500)»
+     y «2025: idem», y mandó a buscar un desajuste que no existia. Medido un
+     minuto despues con la MISMA sesion: 6 llamadas seguidas, 6 veces HTTP
+     200, entre 2.144 y 2.480 ms. Y en los registros del servidor, a la hora
+     exacta de la corrida: «canceling statement due to statement timeout».
+     O sea que la funcion esta sana y lo que paso es que el push tenia trece
+     puertas encima —varias con un Chromium haciendo llamadas— y la llamada
+     se paso de los 8 s que el rol `authenticated` tiene de reloj.
+     Es la regla del 11/11 escrita para las edge functions, que aca faltaba:
+     un 5xx se reintenta, y si persiste se informa como que NO ARRANCO, no
+     como que las partes no suman. Y se dice QUE contesto: un control que
+     dice «no esta» sin decir que encontro manda a buscar a ciegas (16/11).
+     El 4xx NO se reintenta: ese es el portero o la firma, y reintentarlo
+     seria tapar un defecto de verdad. */
+  async function pedirConReintento(anio){
+    const cuerpo = { p_desde: anio + '-01-01', p_hasta: anio + '-12-31', p_tope: 1000,
+      p_zonas: [], p_provincias: [], p_proveedores: [], p_lineas: [], p_clientes: [] };
+    let r = await sesion.rpc('api_ventas_dashboard_v2', cuerpo);
+    if (r.ok || !(Number(r.http) >= 500)) return r;
+    console.log('  ' + anio + ': HTTP ' + r.http + ' — 5xx no es «no cierra», es que no '
+              + 'arranco. Se espera 5 s y se reintenta una vez.');
+    await new Promise(x => setTimeout(x, 5000));
+    const r2 = await sesion.rpc('api_ventas_dashboard_v2', cuerpo);
+    if (r2.ok) console.log('  ' + anio + ': el reintento contesto bien. Era carga, no un '
+                         + 'desajuste de las cifras.');
+    return r2;
+  }
+
   for (const anio of anios){
-    const r = await sesion.rpc('api_ventas_dashboard_v2', {
-      p_desde: anio + '-01-01', p_hasta: anio + '-12-31', p_tope: 1000,
-      p_zonas: [], p_provincias: [], p_proveedores: [], p_lineas: [], p_clientes: [] });
+    const r = await pedirConReintento(anio);
     if (!r.ok){
-      fallas.push(anio + ': la base no contesto (HTTP ' + r.http + ')');
+      fallas.push(anio + ': LA FUNCION NO ARRANCO — HTTP ' + r.http
+                + ' en los dos intentos. Lo que contesto: '
+                + String(r.error || r.texto || r.cuerpo || '(sin cuerpo)').slice(0, 220)
+                + '. Esto NO dice que las partes no sumen: dice que no se pudo medir. '
+                + 'Un 500 con «canceling statement due to statement timeout» es el reloj '
+                + 'de 8 s del rol, no una cifra mal.');
       continue;
     }
     const d = plantar(r.datos), R = d.resumen;
