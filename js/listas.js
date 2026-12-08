@@ -291,10 +291,47 @@ function lpCodigoDeLinea(ln, r) {
 
     Lo que SI es estructura, y se ve en los 42 renglones: la columna de la
     descripcion tiene UN borde izquierdo y es siempre el mismo. Eso se mide:
-    por renglon se vota el x0 del segundo fragmento -cuando hay un hueco de
-    verdad con el primero- y gana el mas votado. En ICU gana 89,9 por
-    paliza; los pocos renglones raros (el que no tiene descripcion vota por
-    la columna del precio) quedan en minoria.
+    por renglon se vota donde arranca la columna siguiente, y gana el mas
+    votado. En ICU gana 89,9 por paliza; los pocos renglones raros (el que no
+    tiene descripcion vota por la columna del precio) quedan en minoria.
+
+    SOLO VOTA EL FRAGMENTO QUE ARRANCA ADENTRO Y TERMINA AFUERA. 08/12/2026
+    Hasta hoy se votaba el x0 del SEGUNDO fragmento, con la sola condicion
+    de que el hueco pasara de 1 punto, "porque un codigo partido viene sin
+    hueco". Eso es verdad en ICU y es FALSO cuando el codigo lleva un
+    espacio adentro. Medido sobre la lista de GAVAMAX de julio 2026:
+
+      CA           x  48,8 ->  59,2
+      2605         x  64,4 ->  85,1   hueco  5,2   <- ADENTRO del codigo
+      Prolongador  x 110,7 -> 158,6   hueco 25,6   <- la otra columna
+
+    El votador tomaba el 5,2, elegia 64,0 como borde y la franja configurada
+    [0,110] se angostaba a [0,63.5]: el codigo salia "CA" a secas. En la
+    lista entera eran 27 renglones "CA" y 9 "AD" — 54 de 79 no entraban al
+    archivo, y DISSAN lo pidio como "quitarle el espacio al codigo".
+
+    DOS REGLAS QUE PROBE Y NO SIRVEN, PORQUE LAS MEDI:
+      · el tamaño del hueco no separa los casos: en ICU la descripcion
+        arranca a 3,5 puntos del codigo y aca el espacio del codigo mide
+        5,2. Se superponen.
+      · "el hueco MAS GRANDE" tampoco: en ICU la franja [0,90] corta la
+        descripcion al medio, asi que adentro quedan el codigo y la primera
+        palabra, y el hueco ENTRE dos palabras de la descripcion (4,6) le
+        gana al hueco codigo-descripcion (3,5). La puerta 17 me corto el
+        push con esa version y tenia razon.
+
+    LO QUE SI LOS SEPARA, Y ES GEOMETRIA PURA: un fragmento que ARRANCA
+    adentro de la franja y TERMINA afuera no puede ser parte del codigo —
+    es la columna siguiente, desbordando una franja configurada que se
+    quedo corta por poco. En ICU "Extension" arranca en 89,9 (adentro de
+    [0,90] por un decimo) y termina pasado el 90: vota, y gana 89,5. En
+    GAVAMAX "2605" arranca en 64,4 y termina en 85,1, los dos adentro de
+    [0,110]: NO vota, no hay borde medido, y rige lo configurado.
+
+    LO QUE ESTA REGLA NO PUEDE VER, Y SE DECLARA: si el codigo mismo
+    desbordara la franja (su segundo fragmento arrancando adentro y
+    terminando afuera) votaria mal y angostaria de mas. No pasa en ninguna
+    de las listas medidas; si apareciera, se ve como el defecto del 14/11.
 
     CONSERVADOR A PROPOSITO: el borde medido sólo puede ANGOSTAR la franja
     del codigo, nunca ensancharla, y hace falta que lo voten al menos 5
@@ -303,15 +340,20 @@ function lpCodigoDeLinea(ln, r) {
     leen bien no cambian de comportamiento por esto. */
 function lpBordeDescripcion(lns, r) {
   if (!r) return null;
-  var votos = {}, votantes = 0, i, ln, b;
+  var votos = {}, votantes = 0, i, j, ln, b;
   for (i = 0; i < lns.length; i++) {
     ln = lns[i];
     if (ln.length < 2) continue;
     if (ln[0].x0 < r[0] || ln[0].x0 >= r[1]) continue;   /* no arranca con codigo */
-    if ((ln[1].x0 - ln[0].x1) <= 1) continue;            /* es el codigo partido, no otra columna */
-    b = Math.floor(ln[1].x0 * 2) / 2;                    /* al medio punto, PARA ABAJO */
-    votos[b] = (votos[b] || 0) + 1;
-    votantes++;
+    for (j = 1; j < ln.length; j++) {
+      if (ln[j].x0 >= r[1]) break;                       /* ya arranca afuera: no es el borde */
+      if (ln[j].x1 <= r[1]) continue;                    /* entra entero: parte del codigo */
+      if ((ln[j].x0 - ln[j - 1].x1) <= 1) break;         /* pegado al anterior: codigo partido */
+      b = Math.floor(ln[j].x0 * 2) / 2;                  /* al medio punto, PARA ABAJO */
+      votos[b] = (votos[b] || 0) + 1;
+      votantes++;
+      break;
+    }
   }
   var mejor = null, mejorN = 0, k;
   for (k in votos) if (votos[k] > mejorN) { mejorN = votos[k]; mejor = Number(k); }
@@ -753,6 +795,13 @@ function lpPintar() {
   h.push(lpT(num(res.leidas), 'renglones leídos'));
   h.push(lpT(num(res.entran), 'entran al archivo', 'lp-bien'));
   h.push(lpT(num(res.afuera), 'quedan afuera', Number(res.afuera) ? 'lp-mal' : ''));
+  /* FILAS LEIDAS Y FILAS DEL ARCHIVO DEJARON DE SER EL MISMO NUMERO. 08/12
+     Desde los gemelos por unidad, un renglon del PDF puede generar DOS filas.
+     Si la tarjeta siguiera diciendo solo "entran", el que compara el archivo
+     con la pantalla veria 261 contra 246 y pensaria que algo se duplico. */
+  h.push(lpT(num(res.en_el_archivo), 'filas en el archivo',
+             Number(res.en_el_archivo) > Number(res.entran) ? 'lp-bien' : ''));
+  h.push(lpT(num(res.gemelos_por_unidad), 'de ellas, por unidad'));
   h.push(lpT(num(lec.con_unidades_caja), 'con unidades por caja'));
   h.push(lpT(esc(lista.codigo_lista || '—'), 'cód. lista de Tango'));
   h.push(lpT(esc(lista.vigencia), 'vigencia desde'));
@@ -860,6 +909,27 @@ function lpPintar() {
       + 'hay que crear la lista en Tango; después se enlaza con este proveedor y el archivo '
       + 'sale completo. El enlace no se edita desde esta pantalla: pedílo y queda hecho.');
   }
+  /* LOS QUE TANGO GUARDA CON UN ESPACIO ADENTRO DEL CODIGO.      08/12/2026
+     DISSAN pidio "a los codigos que tienen espacio y empiezan con AD y CA,
+     quitarles el espacio para que Tango los tome". Lo que estaba roto era la
+     LECTURA: el panel cortaba el codigo en el espacio y "CA 2605" salia como
+     "CA" a secas — 54 de los 79 renglones de GAVAMAX no entraban al archivo.
+     Eso ya esta arreglado. Queda un segundo caso, y NO se resuelve solo:
+     353 sinonimos del maestro de Tango, de 37 proveedores, tienen un espacio
+     adentro, y a uno de ellos sacarselo lo haria CHOCAR con otro que ya
+     existe. Asi que el archivo manda el sinonimo como esta en Tango y aca se
+     DICE, en vez de cambiarlo en silencio. */
+  if (Number(res.sinonimos_con_espacio) > 0) {
+    var ej = (a.sinonimo_con_espacio || []).slice(0, 4)
+               .map(function (x) { return x.sinonimo; }).join(', ');
+    avisos.push(num(res.sinonimos_con_espacio) + ' renglón(es) salen con un ESPACIO adentro '
+      + 'del código, porque así está cargado el sinónimo en Tango (' + ej
+      + (Number(res.sinonimos_con_espacio) > 4 ? ', …' : '') + '). El archivo los manda tal '
+      + 'cual los tiene Tango. Si Tango no los toma así, hay que sacarle el espacio al '
+      + 'sinónimo EN TANGO, no en el archivo: son 353 en todo el maestro y a uno de ellos '
+      + 'sacárselo lo haría chocar con otro código que ya existe. Está medido, no es una '
+      + 'suposición; avisá y se hace artículo por artículo.');
+  }
   if (Number(res.por_bulto_sin_control) > 0) {
     avisos.push(num(res.por_bulto_sin_control) + ' artículo(s) vienen por bulto y Tango todavía '
       + 'no tiene precio cargado para ellos en esta lista, así que no hay con qué decidir si el '
@@ -940,6 +1010,45 @@ function lpPintar() {
     h.push('</tbody></table></div>');
   }
 
+  /* LOS QUE VAN DOS VECES: EL DE LA CAJA Y EL DE LA UNIDAD.      08/12/2026
+     =====================================================================
+     Pedido de DISSAN sobre la linea Brava: en Tango cada producto tiene DOS
+     articulos, uno por caja y otro por unidad, y el sinonimo del segundo es
+     el del primero mas la letra U (120115 y 120115U). El archivo mandaba
+     solo el de la caja, asi que el de la unidad no recibia precio nunca.
+     Aparece SIEMPRE y dice «ninguno» cuando no hay, igual que la de bultos:
+     una seccion que desaparece se lee como «falta algo» (16/11). */
+  {
+    var gem = a.gemelos || [];
+    h.push('<div class="lp-sec">Los que van dos veces: por caja y por unidad</div>');
+    h.push('<div class="lp-sec-pie">'
+      + (!gem.length
+          ? '<b>Ninguno.</b> En esta lista no hay ningún artículo que Tango tenga '
+          + 'duplicado con un sinónimo terminado en U, así que cada renglón del PDF '
+          + 'genera una sola fila. No es que falte algo: no hay.'
+          : '<b>' + num(gem.length) + '</b> artículo(s) que Tango tiene DOS veces. La fila de '
+          + 'arriba lleva el precio que corresponda al código base, y estas llevan el '
+          + 'precio POR UNIDAD al artículo terminado en U. Son filas que antes no se '
+          + 'mandaban y había que cargar a mano.')
+      + '</div>');
+    if (gem.length) {
+      h.push('<div class="lp-wrap"><table class="lp-tb"><thead><tr>'
+        + '<th>Código base</th><th>Sinónimo que viaja</th><th>Cód. Artículo</th>'
+        + '<th>Descripción</th><th>Unidad</th><th>Precio por unidad</th>'
+        + '</tr></thead><tbody>');
+      gem.forEach(function (g) {
+        h.push('<tr><td class="db-cod">' + esc(g.base_sinonimo) + '</td>'
+          + '<td class="db-cod">' + esc(g.sinonimo) + '</td>'
+          + '<td class="db-cod">' + esc(g.cod_articulo) + '</td>'
+          + '<td>' + esc(g.descripcion) + '</td>'
+          + '<td><span class="lp-chip">' + esc(g.unidad) + '</span></td>'
+          + '<td class="num" data-v="' + esc(g.precio_por_unidad) + '">'
+          + exacto(g.precio_por_unidad) + '</td></tr>');
+      });
+      h.push('</tbody></table></div>');
+    }
+  }
+
   /* las 12 columnas, tal como van al archivo.
      La grilla lleva data-bajar="1" para que bajar.js NO le ponga su barra: el
      bajador generico antepone titulo, filtros y un renglon en blanco, asi que
@@ -948,7 +1057,12 @@ function lpPintar() {
      como FECHA, cuando la planilla los quiere como TEXTO. Esta pantalla arma su
      propio archivo, abajo, con el formato exacto. */
   h.push('<div class="lp-sec">El archivo para Tango</div>');
-  h.push('<div class="lp-sec-pie">' + num(res.entran) + ' renglones × 12 columnas. '
+  /* VA en_el_archivo, NO entran: desde los gemelos por unidad un renglon del
+     PDF puede dar DOS filas, y este pie contaba los renglones que entran. Con
+     COLOPLAST decia 246 y el archivo trae 261. Un numero que no es el de la
+     tabla que tiene abajo es exactamente lo que esta pantalla existe para
+     evitar.                                                      08/12/2026 */
+  h.push('<div class="lp-sec-pie">' + num(res.en_el_archivo) + ' renglones × 12 columnas. '
     + 'CUIT del proveedor en A1: <b>' + esc(lista.cuit || 'sin CUIT') + '</b>, '
     + 'los títulos en la fila 2 y los datos desde la fila 3. '
     + 'El archivo se arma con <b>lo que está en esta pantalla</b>, sin volver a consultar la base.</div>');

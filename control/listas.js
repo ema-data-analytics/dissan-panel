@@ -243,7 +243,27 @@ function servidor() {
                   + 'archivo</div>\');',
                 '/* ARNES: la tabla de la lectura, sacada */',
                 'la tabla «renglón por renglón, como salió del archivo» sacada, o sea sin '
-                  + 'forma de mirar como cargo cada codigo cuando no queda ninguno afuera']
+                  + 'forma de mirar como cargo cada codigo cuando no queda ninguno afuera'],
+    /* EL PEDIDO DE DISSAN DEL 08/12 SOBRE LA LINEA BRAVA: en Tango cada
+       producto tiene DOS articulos, el de la caja y el de la unidad, y el
+       sinonimo del segundo es el del primero mas la letra U. El archivo
+       mandaba solo el de la caja. Si esa seccion se esfuma, las 15 filas
+       nuevas de COLOPLAST entran al archivo sin que nadie las vea. */
+    sin_gemelos: [
+                'h.push(\'<div class="lp-sec">Los que van dos veces: por caja y por '
+                  + 'unidad</div>\');',
+                'if (gem.length) h.push(\'<div class="lp-sec">Los que van dos veces: por '
+                  + 'caja y por unidad</div>\'); /* ARNES */',
+                'la seccion «los que van dos veces» esfumandose cuando esta vacia, que es '
+                  + 'el golpe del 16/11 con ICU en la seccion nueva del 08/12'],
+    /* Y EL AVISO DEL ESPACIO. Son renglones que ANTES no entraban y ahora si,
+       con el sinonimo tal como Tango lo guarda (CA 9). Si entran callados y
+       Tango no los toma, DISSAN lo descubre importando. */
+    sin_aviso_espacio: [
+                'if (Number(res.sinonimos_con_espacio) > 0) {',
+                'if (false && Number(res.sinonimos_con_espacio) > 0) { /* ARNES */',
+                'el aviso de los codigos que Tango guarda CON UN ESPACIO adentro apagado, '
+                  + 'o sea renglones nuevos entrando sin decir como entran']
   };
   /* este se planta en filas.js, no en listas.js: es el pie del paginado
      prometiendo un Excel que esa grilla no tiene.               16/11/2026 */
@@ -485,7 +505,29 @@ function servidor() {
                    tiene_botones: !!(ant && /bajar-barra/.test(ant.className || '')),
                    pie: s.nextElementSibling ? (s.nextElementSibling.textContent||'').trim() : '' };
         })(),
+        /* LAS DOS COSAS NUEVAS DEL 08/12.
+           gemelos: la seccion tiene que aparecer SIEMPRE (con datos y sin
+           datos) y, cuando hay, traer una fila por gemelo. Si se esfuma, las
+           15 filas nuevas de COLOPLAST entran al archivo invisibles.
+           espacio: el aviso de los codigos que Tango guarda con un espacio
+           adentro. 12 renglones de GAVAMAX entran asi y antes no entraban. */
+        gemelos_sec: (function(){
+          var s = seccion(/van dos veces/i);
+          if (!s) return { hay: false };
+          var g = tablaDeSec(s);
+          return { hay: true, hay_tabla: !!g,
+                   renglones: g ? g.querySelectorAll('tbody tr').length : 0,
+                   pie: s.nextElementSibling ? (s.nextElementSibling.textContent||'').trim() : '' };
+        })(),
+        aviso_espacio: (function(){
+          var t = Array.prototype.map.call(
+                    document.querySelectorAll('#contenido .lp-aviso li, #contenido .lp-aviso'),
+                    function(n){ return (n.textContent||'').trim(); }).join(' || ');
+          return /ESPACIO adentro/.test(t) ? 'esta' : 'no_esta';
+        })(),
         esperado: { renglones: (LP_ARMADO.por_caja || []).length,
+                    gemelos: (LP_ARMADO.gemelos || []).length,
+                    con_espacio: (LP_ARMADO.sinonimo_con_espacio || []).length,
                     filas: (LP_ARMADO.filas || []).length,
                     leidas: (LP_LEIDO && LP_LEIDO.filas ? LP_LEIDO.filas.length : 0),
                     corregidos: LP_ARMADO.resumen.corregidos_por_bulto,
@@ -747,6 +789,40 @@ function servidor() {
         + String(P.archivo_promete_excel) + '. ESE CONTROL NO SE EJERCITO.');
   }
 
+  /* LOS QUE VAN DOS VECES: POR CAJA Y POR UNIDAD.            08/12/2026
+     La seccion aparece SIEMPRE, con datos y sin datos (16/11), y cuando hay
+     gemelos trae una fila por gemelo. Se mira en las DOS corridas, la llena
+     y la vacia, por la misma razon por la que se agrego el caso vacio al
+     juguete: el caso que asusta es el que no tiene nada. */
+  [['con datos', P], ['el caso vacio', V]].forEach(function (par) {
+    const donde = 'los gemelos (' + par[0] + ')', G = par[1] && par[1].gemelos_sec;
+    const esp = (par[1] && par[1].esperado && par[1].esperado.gemelos) || 0;
+    if (!G || !G.hay) {
+      return falla(donde, 'la_seccion_de_gemelos_no_esta',
+            'el armado trae ' + esp + ' gemelo(s) y la seccion «los que van dos veces» no '
+          + 'esta en la pantalla. Una seccion que desaparece se lee como «falta algo», y '
+          + 'estas son filas que SI van al archivo.');
+    }
+    if (esp > 0 && G.renglones !== esp) {
+      falla(donde, 'la_tabla_de_gemelos_no_coincide',
+            'el armado trae ' + esp + ' gemelo(s) y la tabla pinto ' + G.renglones + '.');
+    }
+    if (esp === 0 && !/[Nn]inguno/.test(G.pie)) {
+      falla(donde, 'la_seccion_vacia_no_declara',
+            'no hay gemelos y el pie no dice «ninguno»: "' + String(G.pie).slice(0, 120) + '"');
+    }
+  });
+
+  /* EL AVISO DEL ESPACIO ADENTRO DEL CODIGO.                 08/12/2026
+     Son renglones que ANTES no entraban al archivo y ahora si, con el
+     sinonimo tal como lo guarda Tango. Entrar callados es el defecto. */
+  if (P.esperado && Number(P.esperado.con_espacio) > 0 && P.aviso_espacio !== 'esta') {
+    falla('el aviso del espacio', 'no_avisa_que_el_codigo_lleva_un_espacio',
+          'el armado trae ' + P.esperado.con_espacio + ' renglon(es) cuyo sinonimo lleva un '
+        + 'espacio adentro y la pantalla no lo dice. Si Tango no los toma asi, DISSAN se '
+        + 'entera importando.');
+  }
+
   /* el aviso de que el archivo NO SE PUEDE SUBIR.           15/11/2026
      `sin_codigo_de_lista` lo medía la base y la pantalla no lo leía en ningún
      lado. El juguete lo manda en true a proposito para que esto se ejercite. */
@@ -828,7 +904,11 @@ function servidor() {
       + '—que el archivo NO SE PUEDE SUBIR sin lista en Tango, y que la vigencia YA VENCIO— '
       + 'y los dos campos de fecha con su rotulo. Y EL CASO VACIO, el de ICU: con 0 por '
       + 'bulto y 0 afuera las DOS secciones siguen estando y dicen «ninguno» con el motivo, '
-      + 'y la tabla de bultos no pinta una sola celda'
+      + 'y la tabla de bultos no pinta una sola celda. Y LO DEL 08/12: la seccion «los que '
+      + 'van dos veces: por caja y por unidad» con ' + P.gemelos_sec.renglones + ' de '
+      + P.esperado.gemelos + ' gemelo(s) pintados en el caso lleno y diciendo «ninguno» en '
+      + 'el vacio, mas el aviso de los ' + P.esperado.con_espacio + ' codigo(s) que Tango '
+      + 'guarda CON UN ESPACIO adentro'
     : 'el bloque «vienen por bulto» NO SE PINTO, asi que ESE CONTROL NO SE EJERCITO';
 
   try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) {}
@@ -850,7 +930,9 @@ function servidor() {
       sin_aviso_vigencia: ['no_avisa_que_la_vigencia_vencio'],
       secciones_se_esfuman: ['la_seccion_por_bulto_se_esfumo',
                              'la_seccion_de_afuera_se_esfumo'],
-      sin_tabla_de_lectura: ['la_tabla_de_la_lectura_no_esta']
+      sin_tabla_de_lectura: ['la_tabla_de_la_lectura_no_esta'],
+      sin_gemelos: ['la_seccion_de_gemelos_no_esta'],
+      sin_aviso_espacio: ['no_avisa_que_el_codigo_lleva_un_espacio']
     }[PLANTAR];
     const agarro = fallas.filter(function (f) { return ESPERA.indexOf(f.clase) >= 0; });
     console.log('\nARNES «' + PLANTAR + '» — se sirvio un '

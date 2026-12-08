@@ -1201,8 +1201,17 @@
       filas: filas,
       avisos: [],       /* 0 afuera */
       por_caja: [],     /* 0 por bulto */
+      /* 0 gemelos y 0 sinonimos con espacio, A PROPOSITO: este es el caso
+         VACIO, y existe para que la puerta vea como queda la pantalla cuando
+         una seccion no tiene nada. Medido el 08/12 con ICU: 42 de 42 entran,
+         0 por bulto, 0 gemelos. La seccion «los que van dos veces» tiene que
+         aparecer igual y decir «ninguno».                        08/12/2026 */
+      gemelos: [],
+      sinonimo_con_espacio: [],
       resumen: { leidas: filas.length, entran: filas.length, afuera: 0,
+                 en_el_archivo: filas.length,
                  por_caja_que_entran: 0, corregidos_por_bulto: 0,
+                 gemelos_por_unidad: 0, sinonimos_con_espacio: 0,
                  por_bulto_sin_control: 0, dif_costo_contra_la_lectura: 0,
                  sin_codigo_de_lista: false, vigencia_ya_vencida: false,
                  dias_vencida: 0, regla_pendiente: false },
@@ -1215,7 +1224,7 @@
                'Sinónimo','Cód. Lista','Desc. Lista','Moneda','Unidad','Precio','Bonif.',
                'Fecha vigencia desde','Fecha vigencia hasta'];
     var FACTOR = 0.72, VIG = '01/07/2026', HASTA = '31/07/2026';
-    var filas = [], pc = [], i, precioUnidad, uBulto, art, sin;
+    var filas = [], pc = [], gem = [], espacio = [], i, precioUnidad, uBulto, art, sin;
     for (i = 0; i < 40; i++){
       art = 'JUG' + String(1000 + i);
       sin = String(10000 + i * 7);
@@ -1238,7 +1247,20 @@
                         ? 'sin precio previo en Tango: viaja por unidad, SIN CONTROLAR'
                         : 'Tango lo tiene por unidad: viaja el precio por unidad') });
       }
+      /* el hermano por unidad, en los que vienen por bulto: es el caso Brava */
+      if (uBulto > 1 && gem.length < 3){
+        gem.push({ base_sinonimo: sin, sinonimo: sin + 'U',
+                   cod_articulo: art + 'U', unidad: 'UNI',
+                   descripcion: 'Articulo de juguete ' + i + ' por unidad',
+                   precio_por_unidad: precioUnidad });
+      }
     }
+    /* y dos con el espacio adentro del codigo, como los guarda Tango en 353
+       sinonimos de 37 proveedores (medido el 08/12) */
+    espacio.push({ cod_articulo: 'JUG9001', sinonimo: 'CA 9', sin_espacio: 'CA9',
+                   descripcion: 'Sonda de juguete con espacio en el codigo' });
+    espacio.push({ cod_articulo: 'JUG9002', sinonimo: 'G 63M', sin_espacio: 'G63M',
+                   descripcion: 'Tubo de juguete con espacio en el codigo' });
     return {
       ok: true,
       lista: { id: 6, proveedor: 'COLOTESTA', cuit: '30-69161838-9', codigo_lista: '4',
@@ -1247,13 +1269,34 @@
                regla: 'precio minorista unitario sin IVA menos 28%',
                tipo_regla: 'descuento', factor: FACTOR },
       encabezado: enc,
-      filas: filas,
+      filas: filas.concat(gem.map(function (g){
+                 return [g.cod_articulo, g.descripcion, null, g.sinonimo, '4', 'COLOTESTA',
+                         'PESOS', g.unidad, g.precio_por_unidad, 0, VIG, HASTA]; }))
+             .concat(espacio.map(function (e){
+                 return [e.cod_articulo, e.descripcion, null, e.sinonimo, '4', 'COLOTESTA',
+                         'PESOS', 'UNI', sdRedondo(1234.5), 0, VIG, HASTA]; })),
       avisos: [{ cod_proveedor: '99999', descripcion: 'Uno que no esta en Tango',
-                 precio_lista: 1234.5, cod_articulo: null, porque: 'sin alta en Tango' }],
+                 precio_lista: 1234.5, cod_articulo: null, porque: 'sin alta en Tango' },
+               /* el motivo nuevo del 08/12, para que la puerta lo vea pintado:
+                  el codigo engancha con un articulo de OTRO proveedor. */
+               { cod_proveedor: '1683', descripcion: 'Uno que es de otro laboratorio',
+                 precio_lista: 4541.42, cod_articulo: '3M00020',
+                 porque: 'el codigo engancha con un articulo que Tango le da a OTRO proveedor (112): se carga a mano' }],
       por_caja: pc,
-      resumen: { leidas: filas.length + 1, entran: filas.length, afuera: 1,
+      /* LOS DOS CASOS NUEVOS DEL 08/12, EN EL CASO LLENO.
+         gemelos: el hermano por unidad, con el sinonimo terminado en U.
+         sinonimo_con_espacio: los que Tango guarda con un espacio adentro
+         (CA 9, G 63M), que el archivo manda tal cual y la pantalla declara.
+         Si el juguete no los trajera, la puerta no podria ver nunca esas dos
+         secciones pintadas — es el golpe del 10/11 con el Tablero. */
+      gemelos: gem,
+      sinonimo_con_espacio: espacio,
+      resumen: { leidas: filas.length + 2, entran: filas.length, afuera: 2,
+                 en_el_archivo: filas.length + gem.length + espacio.length,
                  por_caja_que_entran: pc.length,
                  corregidos_por_bulto: pc.filter(function(x){ return x.va_por_bulto; }).length,
+                 gemelos_por_unidad: gem.length,
+                 sinonimos_con_espacio: espacio.length,
                  por_bulto_sin_control: pc.filter(function(x){ return x.precio_prev === null; }).length,
                  dif_costo_contra_la_lectura: 0,
                  /* en true a proposito: es la unica forma de que alguna puerta
@@ -1268,7 +1311,8 @@
                     su ventana entra y no rige. */
                  vigencia_ya_vencida: true, dias_vencida: 108,
                  regla_pendiente: false },
-      por_que_queda_afuera: { 'sin alta en Tango': 1 }
+      por_que_queda_afuera: { 'sin alta en Tango': 1,
+        'el codigo engancha con un articulo que Tango le da a OTRO proveedor (112): se carga a mano': 1 }
     };
   })();
 
