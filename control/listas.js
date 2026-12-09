@@ -51,6 +51,12 @@ const { chromium } = require('playwright');
 const http = require('http');
 const fs   = require('fs');
 const path = require('path');
+/* LA SESION DE CLAUDEBASE, para leer el semaforo.               08/12/2026
+   Desde el 16/11 la base esta cerrada a `anon`, asi que un control que
+   necesita leerla entra por aca —con el mismo rol que el panel, no con mas—.
+   Se usa para una sola cosa: exigir que la identidad que compara el precio
+   del archivo contra el del PDF este viva y en verde. */
+const sesion = require(path.join(__dirname, 'sesion.js'));
 
 const RAIZ    = path.resolve(__dirname, '..');
 const JUGUETE = path.join(__dirname, 'supabase-de-juguete.js');
@@ -263,7 +269,37 @@ function servidor() {
                 'if (Number(res.sinonimos_con_espacio) > 0) {',
                 'if (false && Number(res.sinonimos_con_espacio) > 0) { /* ARNES */',
                 'el aviso de los codigos que Tango guarda CON UN ESPACIO adentro apagado, '
-                  + 'o sea renglones nuevos entrando sin decir como entran']
+                  + 'o sea renglones nuevos entrando sin decir como entran'],
+    /* LA PANTALLA MOSTRANDO UN PRECIO QUE NO ES EL QUE BAJA.    08/12/2026
+       Es la replica de lo que estuvo vivo hasta hoy: la columna del precio de
+       la caja mostraba round(costo_unit * unidades_caja) —una cuenta mia— asi
+       que la pantalla le CONFIRMABA al usuario un numero inventado. Si la
+       grilla y el archivo se separan, lo que el mira no es lo que sube. */
+    precio_pintado_distinto: [
+                '+ (v === null || v === undefined ? \'\' : (i === 8 ? exacto(v) : esc(v))) + \'</td>\');',
+                '+ (v === null || v === undefined ? \'\' : (i === 8 ? exacto(v * 1.07) : esc(v))) '
+                  + '+ \'</td>\'); /* ARNES */',
+                'la grilla del archivo mostrando un precio distinto del que viaja en el '
+                  + 'archivo, que es lo que hacia la columna del precio de la caja hasta hoy'],
+    /* EL ROTULO QUE NO DICE DE DONDE SALE EL NUMERO. Es el defecto exacto
+       del 08/12: la columna se llamaba «Precio del bulto» y mostraba una
+       cuenta mia, asi que la pantalla le confirmaba un numero inventado. */
+    /* el defecto vive en DOS renglones y hay que plantarlo en los dos: con uno
+       solo el otro seguia diciendo «lo publica la lista» y la puerta pasaba.
+       Me paso al primer intento, y es lo mismo que el 16/11 con el pie —un
+       arnes que planta medio defecto no reproduce nada. */
+    rotulo_sin_fuente: [
+                '<th>Precio por unidad<br><small>lo publica la lista</small></th>\'\n'
+                  + '      + \'<th>Precio del bulto<br><small>lo publica la lista</small></th>\'',
+                '<th>Precio por unidad</th><th>Precio del bulto</th>\' /* ARNES */',
+                'los rotulos de las columnas de precio SIN decir que el numero lo publica la '
+                  + 'lista, que es como estaban cuando mostraban una cuenta mia'],
+    /* Y LOS QUE LA LISTA NO PUBLICA, ENTRANDO CALLADOS. */
+    sin_declarar_sin_bulto: [
+                'lista no publica el precio del bulto</b>: viajan con el precio por ',
+                'ARNES, el aviso sacado</b>: viajan con el precio por ',
+                'el pie sin declarar los articulos que van por bulto y cuya lista NO publica '
+                  + 'el precio del bulto, o sea entrando callados con el precio por unidad']
   };
   /* este se planta en filas.js, no en listas.js: es el pie del paginado
      prometiendo un Excel que esa grilla no tiene.               16/11/2026 */
@@ -525,7 +561,84 @@ function servidor() {
                     function(n){ return (n.textContent||'').trim(); }).join(' || ');
           return /ESPACIO adentro/.test(t) ? 'esta' : 'no_esta';
         })(),
+        /* CADA PRECIO DEL ARCHIVO CONTRA UN PRECIO QUE ESTA EN LA LISTA.
+           =================================================================
+                                                                 08/12/2026
+           ESTE ES EL CONTROL QUE NO EXISTIA, Y POR ESO ESTO SE PUBLICO MAL.
+           El 15/11 decidi que a los articulos que Tango compra por bulto el
+           precio se les multiplicara por las unidades de la caja. Nadie lo
+           pidio. DISSAN abrio el archivo y lo primero que vieron fue que los
+           precios no eran los de su lista: el codigo 12035 figura a
+           $6.759,73 y el archivo mandaba $146.010,17.
+           Las 24 puertas pasaron porque TODAS miraban lo mismo: que las
+           cifras cerraran contra la base, que las pantallas no se rompieran,
+           que los archivos abrieran. NINGUNA comparaba el precio del archivo
+           contra el precio del PDF. Yo compare mi archivo nuevo contra mi
+           archivo viejo, que tenian la misma regla inventada adentro, y por
+           eso coincidian.
+           La regla que queda: NINGUN NUMERO SALE DEL SISTEMA SI NO SE PUEDE
+           SEÑALAR EN EL DOCUMENTO DEL PROVEEDOR. Derivado no cuenta.
+           Deducido no cuenta.
+
+           Y ESTE CONTROL NO LO PUEDE MEDIR DESDE ACA, ASI QUE LO DECLARA.
+           Mi primera version comparaba LP_ARMADO.filas contra LP_LEIDO.filas
+           y habria pasado SIEMPRE: en esta puerta LP_LEIDO lo arma el control
+           con la salida del propio armado —`precio_lista: Number(f[8])` es la
+           columna Precio del archivo— asi que comparaba el archivo contra si
+           mismo. Es el «403 de 403» del 16/11 adentro de la puerta que
+           escribi para agarrar esa clase de defecto, y lo vi midiendolo, no
+           leyendolo.
+           La medicion de verdad vive en la base, donde corre la funcion de
+           verdad sobre los 251 renglones reales del PDF: la identidad
+           `listas_precio_es_el_de_la_lista`. Esta puerta exige que esa
+           identidad este ACTIVA y en VERDE (ver mas abajo), y aca se queda
+           con lo unico que si puede medir sin mentir: que el precio que la
+           grilla del archivo MUESTRA sea el mismo que viaja en el archivo,
+           o sea que la pantalla no pinte un numero distinto del que baja. */
+        precios: (function () {
+          const enc = LP_ARMADO.encabezado || [];
+          const iS = enc.indexOf('Sinónimo'), iP = enc.indexOf('Precio');
+          const r = { renglones: 0, pintados: 0, distintos: 0,
+                      se_alimenta_del_armado: true, ejemplos: [] };
+          const g = tablaDeSec(seccion(/archivo para Tango/i));
+          if (!g || iP < 0) return r;
+          /* la grilla esta paginada: se mira lo que de verdad quedo pintado */
+          const tr = Array.prototype.slice.call(g.querySelectorAll('tbody tr'))
+                       .filter(function (f) { return !f.hasAttribute('hidden'); });
+          const th = Array.prototype.map.call(g.querySelectorAll('thead th'),
+                       function (t) { return (t.textContent || '').trim(); });
+          const cS = th.indexOf('Sinónimo'), cP = th.indexOf('Precio');
+          const porSin = {};
+          (LP_ARMADO.filas || []).forEach(function (fila) {
+            porSin[String(fila[iS] || '')] = Number(fila[iP]);
+          });
+          r.renglones = (LP_ARMADO.filas || []).length;
+          if (cS < 0 || cP < 0) return r;
+          tr.forEach(function (f) {
+            const td = f.querySelectorAll('td');
+            if (td.length <= Math.max(cS, cP)) return;
+            const sin = (td[cS].textContent || '').trim();
+            if (!(sin in porSin)) return;
+            r.pintados++;
+            /* el texto viene formateado: se saca todo lo que no sea digito,
+               coma o signo, y la coma pasa a punto (regla castellana, que es
+               la del panel) */
+            const txt = (td[cP].textContent || '').replace(/[^\d,.-]/g, '')
+                          .replace(/\./g, '').replace(',', '.');
+            const v = Number(txt);
+            if (!isFinite(v) || Math.abs(v - porSin[sin]) > 0.011) {
+              r.distintos++;
+              if (r.ejemplos.length < 5) {
+                r.ejemplos.push(sin + ': la grilla muestra «' + (td[cP].textContent || '').trim()
+                  + '» y el archivo manda ' + porSin[sin]);
+              }
+            }
+          });
+          return r;
+        })(),
         esperado: { renglones: (LP_ARMADO.por_caja || []).length,
+                    sin_caja: (LP_ARMADO.por_caja || []).filter(function (c) {
+                      return c.sin_precio_de_caja === true; }).length,
                     gemelos: (LP_ARMADO.gemelos || []).length,
                     con_espacio: (LP_ARMADO.sinonimo_con_espacio || []).length,
                     filas: (LP_ARMADO.filas || []).length,
@@ -707,6 +820,26 @@ function servidor() {
             'hay ' + P.esperado.sin_control + ' articulo(s) sin precio previo en Tango y el pie '
           + 'de la seccion no lo declara: "' + String(P.pie || '').slice(0, 120) + '"');
     }
+    /* LOS QUE VAN POR BULTO Y LA LISTA NO PUBLICA EL PRECIO DEL BULTO.
+                                                                08/12/2026
+       Ahi NO se inventa el precio: viaja el de la unidad, y el pie tiene que
+       decirlo. Si entran callados, el que mira cree que el bulto esta
+       cargado al precio del bulto y no lo esta. */
+    if (P.esperado.sin_caja > 0
+        && !/lista no publica el precio del bulto/i.test(P.pie || '')) {
+      falla('el bloque por bulto', 'no_declara_los_que_no_tienen_precio_de_bulto',
+            'hay ' + P.esperado.sin_caja + ' articulo(s) que Tango compra por bulto y la lista '
+          + 'no publica su precio de bulto, y el pie no lo declara: "'
+          + String(P.pie || '').slice(0, 160) + '"');
+    }
+    /* Y EL ROTULO TIENE QUE DECIR DE DONDE SALE EL NUMERO. Esa columna
+       mostraba una cuenta mia con el rotulo «Precio del bulto», o sea que la
+       pantalla le confirmaba al usuario un numero inventado. */
+    if (!(P.encabezados || []).some(function (t) { return /lo publica la lista/i.test(t); })) {
+      falla('el bloque por bulto', 'el_rotulo_no_dice_de_donde_sale_el_precio',
+            'ninguna columna de precio dice «lo publica la lista». Los encabezados: '
+          + (P.encabezados || []).join(' · '));
+    }
   }
 
   /* ---- EL CASO VACIO: LAS SECCIONES NO SE PUEDEN ESFUMAR ---- 16/11/2026
@@ -787,6 +920,82 @@ function servidor() {
     falla('el pie del archivo', 'no_se_pudo_mirar_el_pie',
           'se esperaba el paginado de la grilla del archivo y dio: '
         + String(P.archivo_promete_excel) + '. ESE CONTROL NO SE EJERCITO.');
+  }
+
+  /* LO QUE LA GRILLA MUESTRA TIENE QUE SER LO QUE EL ARCHIVO MANDA. 08/12
+     No es «el precio contra la lista»: eso no se puede medir desde aca y
+     esta declarado arriba. Es lo de al lado, y tambien importa: el 08/12 la
+     columna «precio de la caja» del bloque por bulto mostraba
+     round(costo_unit * unidades_caja) —una cuenta mia— asi que la pantalla
+     le CONFIRMABA al usuario un numero inventado. Si la grilla y el archivo
+     se separan, lo que el mira no es lo que baja. */
+  [['con datos', P], ['el caso vacio', V]].forEach(function (par) {
+    const donde = 'la grilla contra el archivo (' + par[0] + ')';
+    const pr = par[1] && par[1].precios;
+    if (!pr) return falla(donde, 'no_se_pudo_mirar_la_grilla',
+          'la pantalla no devolvio la comparacion: el control no corrio.');
+    if (pr.distintos > 0) {
+      return falla(donde, 'la_grilla_muestra_otro_precio_que_el_archivo',
+            pr.distintos + ' de ' + pr.pintados + ' renglon(es) pintados muestran un precio '
+          + 'distinto del que viaja en el archivo: ' + (pr.ejemplos || []).join(' · '));
+    }
+    if (par[0] === 'con datos' && pr.pintados === 0 && pr.renglones > 0) {
+      return falla(donde, 'el_control_no_ejercito_nada',
+            'el armado trae ' + pr.renglones + ' renglones y no se pudo leer el precio de uno '
+          + 'solo en la grilla: eso no es un pase, es un control que no llego a mirar.');
+    }
+  });
+
+  /* LA MEDICION DE VERDAD DEL PRECIO VIVE EN LA BASE, Y ESTA PUERTA EXIGE
+     QUE ESTE VIVA.                                             08/12/2026
+     `listas_precio_es_el_de_la_lista` corre cotiza.armar_v2 —la funcion de
+     verdad— sobre los 251 renglones reales del PDF de COLOPLAST y cuenta
+     cuantos renglones del archivo llevan un precio que no es NINGUNO de los
+     dos que la lista publica. Lado B cero.
+     Hasta hoy esa identidad estaba creada, activa, y NUNCA HABIA CORRIDO una
+     sola vez: cero filas en ema.identidad_corrida. O sea que el unico
+     control que miraba el precio no se habia ejecutado nunca, y nadie se
+     enteraba. Por eso la puerta no pregunta «¿da cero?» solamente: pregunta
+     si existe, si corrio, cuando, y con que resultado.
+     Se lee del SEMAFORO, no con una consulta propia: api_estado_del_sistema()
+     es la unica lista de controles del proyecto y escribirle una consulta al
+     lado seria la segunda copia de siempre (30/10). Y el fixture no hace
+     falta medirlo aca: la guarda de la propia identidad corta si le faltan
+     renglones o si no trae el precio del bulto, asi que un verde suyo ya
+     dice que el fixture alcanzaba. */
+  let queDijoLaIdentidad = 'NO SE PUDO LEER EL SEMAFORO, asi que no se sabe si el precio '
+                         + 'del archivo se comparo alguna vez contra el del PDF';
+  /* el arnes `sin_identidad` le hace buscar un rotulo que no existe, para
+     demostrar que esta rama no esta muerta: una puerta que nunca pudo entrar
+     por una rama no probo esa rama.                            08/12/2026 */
+  const ROTULO_ID = PLANTAR === 'sin_identidad'
+    ? 'identidad: ESTE ROTULO NO EXISTE (arnes)'
+    : 'identidad: Cada precio del archivo esta en la lista del proveedor';
+  try {
+    const r = await sesion.rpc('api_estado_del_sistema', {});
+    if (!r.ok) throw new Error(r.porque);
+    const fila = (r.datos || []).filter(function (f) { return f.control === ROTULO_ID; })[0];
+    if (!fila) {
+      falla('la identidad del precio', 'la_identidad_no_esta_en_el_semaforo',
+            'no aparece «' + ROTULO_ID + '» en api_estado_del_sistema(). Es el unico control '
+          + 'que compara el precio del archivo contra el del PDF con la funcion de verdad: si '
+          + 'no esta en el semaforo, nadie la mira.');
+    } else {
+      queDijoLaIdentidad = fila.semaforo + ' · ' + fila.veredicto
+        + ' · hace ' + fila.hace_horas + ' h';
+      if (fila.semaforo !== 'verde') {
+        falla('la identidad del precio', 'la_identidad_del_precio_no_esta_en_verde',
+              'esta en ' + fila.semaforo + ': «' + fila.veredicto + '». '
+            + String(fila.detalle || '').slice(0, 200));
+      } else if (Number(fila.hace_horas) > 36) {
+        falla('la identidad del precio', 'la_medicion_del_precio_envejecio',
+              'la ultima corrida tiene ' + fila.hace_horas + ' horas. Una medicion vieja no '
+            + 'dice que el archivo de hoy este bien.');
+      }
+    }
+  } catch (e) {
+    falla('la identidad del precio', 'no_se_pudo_consultar_el_semaforo',
+          String(e && e.message || e).slice(0, 180) + ' — no medido no es limpio.');
   }
 
   /* LOS QUE VAN DOS VECES: POR CAJA Y POR UNIDAD.            08/12/2026
@@ -914,7 +1123,7 @@ function servidor() {
   try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) {}
 
   /* ---- el informe ---- */
-  if (ARNESES[PLANTAR] || PLANTAR === 'promete_excel') {
+  if (ARNESES[PLANTAR] || PLANTAR === 'promete_excel' || PLANTAR === 'sin_identidad') {
     /* cada arnes exige SU clase de falla, no una cualquiera: si el de sin_bulto
        pasara porque se rompio la lectura, estaria dando verde por el motivo
        equivocado. */
@@ -932,13 +1141,20 @@ function servidor() {
                              'la_seccion_de_afuera_se_esfumo'],
       sin_tabla_de_lectura: ['la_tabla_de_la_lectura_no_esta'],
       sin_gemelos: ['la_seccion_de_gemelos_no_esta'],
-      sin_aviso_espacio: ['no_avisa_que_el_codigo_lleva_un_espacio']
+      sin_aviso_espacio: ['no_avisa_que_el_codigo_lleva_un_espacio'],
+      precio_pintado_distinto: ['la_grilla_muestra_otro_precio_que_el_archivo'],
+      sin_identidad: ['la_identidad_no_esta_en_el_semaforo'],
+      rotulo_sin_fuente: ['el_rotulo_no_dice_de_donde_sale_el_precio'],
+      sin_declarar_sin_bulto: ['no_declara_los_que_no_tienen_precio_de_bulto']
     }[PLANTAR];
     const agarro = fallas.filter(function (f) { return ESPERA.indexOf(f.clase) >= 0; });
     console.log('\nARNES «' + PLANTAR + '» — se sirvio un '
               + (ARNESES[PLANTAR] ? 'js/listas.js con ' + ARNESES[PLANTAR][2]
-                                  : 'js/filas.js con el aviso «el Excel y el PDF bajan las N» '
-                                  + 'escrito siempre, con botones o sin ellos') + '.');
+                 : PLANTAR === 'sin_identidad'
+                   ? 'semaforo donde la identidad del precio no figura, que es como estaba '
+                     + 'hasta hoy —creada, activa y sin haber corrido nunca—'
+                   : 'js/filas.js con el aviso «el Excel y el PDF bajan las N» '
+                     + 'escrito siempre, con botones o sin ellos') + '.');
     if (agarro.length) {
       console.log('  OK  la puerta lo agarro: ' + agarro.length + ' falla(s) de la clase que '
                 + 'corresponde (' + ESPERA.join(' o ') + ').');
@@ -975,6 +1191,23 @@ function servidor() {
                     + (t1.tiene_botones ? 'con' : 'SIN') + ' sus botones de Excel y PDF' : 'NO ESTA')
                     + ', y en el de ICU ' + (t2 && t2.hay ? t2.renglones + ' renglones y '
                     + (t2.tiene_botones ? 'con' : 'SIN') + ' sus botones' : 'NO ESTA') + '.';
+                })()
+              + (function(){
+                  /* EL PRECIO, DECLARADO — Y LO QUE ESTA PUERTA NO PUEDE
+                     MEDIR, DECLARADO TAMBIEN.                  08/12/2026 */
+                  var a = P && P.precios;
+                  return ' Y LA GRILLA DEL ARCHIVO CONTRA EL ARCHIVO: '
+                    + (a ? a.pintados + ' de ' + a.renglones + ' renglon(es) con su precio '
+                           + 'leido de la pantalla y ' + a.distintos + ' distinto(s) del que '
+                           + 'viaja' : 'NO SE PUDO MIRAR')
+                    + '. LO QUE ESTA PUERTA NO PUEDE MEDIR, DECLARADO: el precio del archivo '
+                    + 'contra el del PDF del proveedor. Aca LP_LEIDO lo arma el control con la '
+                    + 'salida del propio armado, asi que compararlos seria el archivo contra si '
+                    + 'mismo —el «403 de 403» del 16/11— y pasaria siempre. Eso lo mide la '
+                    + 'identidad en la base, que corre cotiza.armar_v2 sobre los 251 renglones '
+                    + 'reales del PDF de COLOPLAST: hoy esta en ' + queDijoLaIdentidad + '. '
+                    + 'NINGUN NUMERO SALE DEL SISTEMA SI NO SE PUEDE SENIALAR EN EL DOCUMENTO '
+                    + 'DEL PROVEEDOR.';
                 })());
     console.log('  NO midio: los PDF de verdad de los 8 proveedores. No estan en el '
               + 'repositorio y no van a estar. Tampoco el clic de soltar el archivo: eso '

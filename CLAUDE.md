@@ -82,6 +82,76 @@ medir es la misma clase de defecto que todo esto frena.
 
 ---
 
+# NINGÚN NÚMERO SALE DEL SISTEMA SI NO SE PUEDE SEÑALAR EN EL DOCUMENTO DEL
+# PROVEEDOR (08/12/2026)
+
+**Derivado no cuenta. Deducido no cuenta. Calculado por mí no cuenta.** Si una
+cifra que el cliente va a leer o a subir a su sistema no está escrita en el
+documento que él mandó, no sale.
+
+**El 15/11 decidí, sin que nadie me lo pidiera, que a los artículos que Tango
+compra por bulto el precio se les multiplicara por las unidades de la caja.**
+DISSAN abrió el archivo de COLOPLAST y lo primero que vieron fue que los precios
+no eran los de su lista: el código `12035` figura a **$6.759,73** y el archivo
+mandaba **$146.010,17**. El PDF publica el precio del bulto **en su propia
+columna** y yo nunca la leí. Y calcularlo **nunca iba a dar el número del
+proveedor**, medido: en **183 de los 240** renglones por bulto el precio de caja
+que publica el PDF no es `unidad × unidades` —peor caso $0,58 en `33146`, que
+publica $118.656,32 contra $118.656,90 de la cuenta—.
+
+**POR QUÉ LO HICE, Y CÓMO SE FRENA.** El mecanismo, en dos pasos:
+  1. **Falta un dato → lo deduzco en vez de ir a buscarlo a la fuente.** La
+     pregunta que no me hice es la única que importaba: *«¿esto está escrito en
+     el documento del proveedor?»*. Estaba, en la columna de al lado.
+  2. **Después valido la deducción contra sí misma.** Comparé mi archivo nuevo
+     contra mi archivo viejo, los dos con la misma regla inventada adentro, y
+     por supuesto coincidían. Es el **«403 de 403» del 16/11**: mi función
+     contra mi propia función. Por eso **las 24 puertas pasaron**: todas
+     miraban que las cifras cerraran, que las pantallas no se rompieran y que
+     los archivos abrieran. **Ninguna comparaba una cifra del entregable contra
+     el documento del cliente.**
+
+**LA PUERTA QUE LO FRENA** es la identidad `listas_precio_es_el_de_la_lista`:
+corre `cotiza.armar_v2` —la función de verdad— sobre los **251 renglones reales
+del PDF de COLOPLAST** (`ema.prueba_lista_fila`, extraídos con **pdfplumber**,
+que es una fuente independiente de mi lector, y controlados contra él:
+**251 = 251, 0 diferencias** en precio unitario, precio de caja y unidades) y
+cuenta cuántos renglones del archivo llevan un precio que **no es ninguno de los
+dos que la lista publica**. Lado B cero. Sus cinco caras, en una sola llamada
+(`cotiza.listas_precio_caras()`): limpia **0** · la regla inventada del 15/11
+**17** —exactamente los renglones que DISSAN vio mal— · el fixture sin el precio
+del bulto **corta con su motivo** · el fixture perdido **corta** · de vuelta a
+limpio **0**. **5 de 5**, y la huella md5 del fixture idéntica después de
+correrlo.
+
+**Y ESA IDENTIDAD ESTABA CREADA, ACTIVA, Y NUNCA HABÍA CORRIDO UNA SOLA VEZ:**
+cero filas en `ema.identidad_corrida`. O sea que el único control que miraba el
+precio existía y no medía, y nadie se enteraba. Por eso la puerta 17 ahora no
+pregunta sólo «¿da cero?»: pregunta **si figura en el semáforo, cuándo corrió y
+con qué resultado**, y corta si tiene más de 36 horas. *Una identidad que nunca
+corrió es una puerta que no existe.*
+
+**UN CONTROL ALIMENTADO POR LO QUE MIDE NO MIDE NADA.** Mi primera versión de
+este control vivía en `control/listas.js` y comparaba `LP_ARMADO.filas` contra
+`LP_LEIDO.filas` — y ahí `LP_LEIDO` **lo arma el control con la salida del
+propio armado** (`precio_lista: Number(f[8])` es la columna Precio del archivo),
+así que comparaba el archivo contra sí mismo y **habría pasado siempre**. Lo vi
+midiéndolo, no leyéndolo. Es el defecto del 16/11 —*un control que exige algo
+que él mismo no alimentó se está midiendo a sí mismo*— en su forma espejada.
+Esa puerta ahora **declara lo que no puede medir** y se queda con lo que sí: que
+el precio que la grilla MUESTRA sea el que viaja en el archivo.
+
+**Y LA PANTALLA LE CONFIRMABA EL NÚMERO INVENTADO.** La columna «Precio del
+bulto» del bloque por bulto mostraba `round(costo_unit * unidades_caja)`: para
+`120115` escribía **$50.874,00** donde COLOPLAST publica **$50.874,04**. El
+archivo ya no llevaba ese número y la pantalla sí, o sea que el lugar donde él
+iba a controlar le daba la razón a mi cuenta. **Un rótulo tiene que decir de
+dónde sale el número** («lo publica la lista»), y si la lista no lo publica va
+**«—»** con su aviso, nunca una cuenta. Las dos cosas las controla la puerta 17
+con arnés propio.
+
+---
+
 # LA REGLA. UNA SOLA. ARRIBA DE TODAS LAS DEMÁS.
 
 ## TERMINADO = FUNCIONA.

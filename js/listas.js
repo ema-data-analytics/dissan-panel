@@ -422,7 +422,7 @@ function lpLeerPdf(buf, cfg, diag) {
           return page.getTextContent();
         }).then(function (tc) {
           var lns = lpRenglones(lpPalabrasDeItems((tc && tc.items) || []), tol);
-          var i, ln, cod, pretxt, precio, caja, ct, c;
+          var i, ln, cod, pretxt, precio, caja, ct, c, pctxt, pc, precioCaja;
 
           /* el borde medido de la descripcion, por pagina: una lista puede
              cambiar de maqueta de una hoja a otra. Sólo angosta la franja
@@ -474,9 +474,33 @@ function lpLeerPdf(buf, cfg, diag) {
                 caja = (c !== null && c > 0) ? c : null;
               }
             }
+            /* EL PRECIO DE LA CAJA SE LEE DEL PDF, NO SE CALCULA. 08/12/2026
+               =============================================================
+               La lista de COLOPLAST publica DOS precios por renglon: el de
+               la unidad y el de la caja. Hasta hoy el panel leia solo el
+               primero y, para los articulos que Tango compra por bulto,
+               ARMABA el de la caja multiplicando por las unidades. Eso lo
+               decidi yo el 15/11 y nadie lo pidio: DISSAN abrio el archivo y
+               lo primero que vieron fue que los precios no eran los del PDF.
+               Medido sobre los 251 renglones: la ocurrencia 2 del precio ES
+               la columna de la caja en los 251, y NO es igual a multiplicar
+               —120115 publica $50.874,04 y unidad x 30 da $50.874,00; 12035
+               publica $202.791,71 y la cuenta da $202.791,90—. O sea que
+               calcularlo nunca iba a dar el numero del proveedor.
+               Si el proveedor no declara columna de caja, queda en null y se
+               declara: no se inventa. */
+            precioCaja = null;
+            if (cfg.precio_caja) {
+              pctxt = lpPrecioDeLinea(ln, cfg.precio_caja);
+              if (pctxt !== null) {
+                pc = lpANumero(pctxt, fmt);
+                precioCaja = (pc !== null && pc > 0) ? pc : null;
+              }
+            }
             filas.push({ cod: cod,
                          descripcion: lpTextoFranja(ln, fDesc) || null,
-                         precio: precio, caja: caja, pag: p });
+                         precio: precio, precio_caja: precioCaja,
+                         caja: caja, pag: p });
           }
           return unaPagina();
         });
@@ -523,6 +547,12 @@ function lpArmarLectura(prov, nombre, leido, ms, cfg, diag) {
       precio_lista: f.precio,
       moneda: moneda === 'USD' ? 'USD' : 'ARS',
       unidades_caja: f.caja,
+      /* el precio de la caja TAL COMO LO PUBLICA EL PROVEEDOR.   08/12/2026
+         Viaja al armado para que el renglon del articulo por bulto lleve ese
+         numero y no una cuenta mia. Si el proveedor no publica esa columna
+         va en null, y el armado lo declara en vez de inventarlo. */
+      precio_caja: (f.precio_caja === null || f.precio_caja === undefined)
+        ? null : f.precio_caja,
       costo_calculado: (f.precio === null || f.precio === undefined)
         ? null : Math.round(f.precio * factor * 10000) / 10000
     };
@@ -968,6 +998,13 @@ function lpPintar() {
     var nBulto = Number(res.corregidos_por_bulto || 0);
     var nSinC  = Number(res.por_bulto_sin_control || 0);
     var hayBulto = !!(a.por_caja && a.por_caja.length);
+    /* LOS QUE VAN POR BULTO Y LA LISTA NO PUBLICA EL PRECIO DEL BULTO.
+                                                                08/12/2026
+       No se inventa: viajan con el precio por unidad y salen NOMBRADOS. Un
+       blanco declarado no se confunde con un olvido. */
+    var nSinCaja = (a.por_caja || []).filter(function (c) {
+      return c.sin_precio_de_caja === true;
+    }).length;
     h.push('<div class="lp-sec">Los artículos que vienen por bulto</div>');
     h.push('<div class="lp-sec-pie">'
       + (!hayBulto
@@ -980,6 +1017,13 @@ function lpPintar() {
            + (nSinC ? '<b>' + num(nSinC) + '</b> que Tango no tiene cargados todavía: viajan con el '
                     + 'precio por unidad y <b>nadie los puede controlar</b>, hay que mirarlos a mano. '
                : '')
+           + (nSinCaja ? '<b>' + num(nSinCaja) + '</b> que Tango compra por bulto pero <b>la '
+                       + 'lista no publica el precio del bulto</b>: viajan con el precio por '
+                       + 'unidad y hay que mirarlos a mano. No se calcula: la cuenta '
+                       + '«unidad × unidades» no da el número del proveedor. '
+               : '')
+           + 'Los dos precios —el de la unidad y el del bulto— salen de las columnas que la '
+           + 'lista del proveedor publica; ninguno se calcula. '
            + 'La columna «Ya en Tango» es la fuente contra la que se decidió, y «razón» es cuántas '
            + 'veces entra el precio que viaja en el que Tango tiene: cerca de 1 está bien.'))
       + '</div>');
@@ -987,7 +1031,14 @@ function lpPintar() {
   if (a.por_caja && a.por_caja.length) {
     h.push('<div class="lp-wrap"><table class="lp-tb"><thead><tr>'
       + '<th>Cód. Artículo</th><th>Sinónimo</th><th>Unidad</th>'
-      + '<th>Unidades por bulto</th><th>Precio por unidad</th><th>Precio del bulto</th>'
+      /* EL ROTULO DICE DE DONDE SALE EL NUMERO.                 08/12/2026
+         Esta columna mostraba round(precio_unidad * unidades) —una cuenta
+         mia— con el rotulo «Precio del bulto», asi que la pantalla le
+         CONFIRMABA al usuario un numero inventado: para 120115 escribia
+         $50.874,00 donde COLOPLAST publica $50.874,04. Ahora sale el que
+         publica la lista, y si no lo publica sale «—». */
+      + '<th>Unidades por bulto</th><th>Precio por unidad<br><small>lo publica la lista</small></th>'
+      + '<th>Precio del bulto<br><small>lo publica la lista</small></th>'
       + '<th>Precio que viaja</th><th>Ya en Tango</th><th>razón</th><th>Qué se hizo</th>'
       + '</tr></thead><tbody>');
     a.por_caja.forEach(function (c) {
@@ -998,7 +1049,10 @@ function lpPintar() {
         + '<td><span class="lp-chip lp-chip-caja">' + esc(c.unidad) + '</span></td>'
         + '<td class="num" data-v="' + esc(c.unidades_caja) + '">' + num(c.unidades_caja) + '</td>'
         + '<td class="num" data-v="' + esc(c.precio_unidad) + '">' + exacto(c.precio_unidad) + '</td>'
-        + '<td class="num" data-v="' + esc(c.precio_caja) + '">' + exacto(c.precio_caja) + '</td>'
+        + '<td class="num" data-v="' + esc(c.precio_caja === null || c.precio_caja === undefined
+                                          ? '' : c.precio_caja) + '">'
+        + (c.precio_caja === null || c.precio_caja === undefined
+            ? '—' : exacto(c.precio_caja)) + '</td>'
         + '<td class="num" data-v="' + esc(c.precio_que_viaja) + '"><b>'
         + exacto(c.precio_que_viaja) + '</b></td>'
         + '<td class="num" data-v="' + esc(prev === null ? '' : prev) + '">'

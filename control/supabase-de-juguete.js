@@ -1231,21 +1231,39 @@
       precioUnidad = sdRedondo((1500 + (i * 6007) % 90000) * FACTOR);
       uBulto = (i % 7 === 0) ? 30 : ((i % 5 === 0) ? 10 : 1);
       var porBulto = (i === 0), sinControl = (i === 5);
-      var viaja = porBulto ? sdRedondo(precioUnidad * uBulto) : precioUnidad;
+      /* EL PRECIO DEL BULTO LO PUBLICA LA LISTA, Y NO ES unidad x unidades.
+                                                               08/12/2026
+         Antes el juguete escribia sdRedondo(precioUnidad * uBulto), o sea
+         LA REGLA INVENTADA DEL 15/11 que DISSAN encontro: asi la puerta no
+         podia ver nunca el camino de verdad. Medido sobre los 240 renglones
+         por bulto de COLOPLAST: en 183 el precio de caja que publica el PDF
+         NO es la cuenta, y la peor diferencia es $0,58 (33146 publica
+         $118.656,32 contra $118.656,90 de la multiplicacion). Asi que acá
+         va la cuenta MENOS unos centavos, que es la forma medida del dato.
+         Y uno —i === 35— SIN precio de bulto publicado, que es el caso que
+         obliga a declarar en vez de inventar. */
+      var sinCaja  = (i === 35);
+      var precioCaja = (uBulto > 1 && !sinCaja)
+        ? sdRedondo(precioUnidad * uBulto - 0.37) : null;
+      var viaja = (porBulto && precioCaja !== null) ? precioCaja : precioUnidad;
       filas.push([art, 'Articulo de juguete ' + i, null, sin, '4', 'COLOTESTA', 'PESOS',
                   (uBulto > 1 ? 'CAJ' : 'UNI'), viaja, 0, VIG, HASTA]);
-      if (porBulto || sinControl || (uBulto > 1 && i === 10)){
+      if (porBulto || sinControl || sinCaja || (uBulto > 1 && i === 10)){
         pc.push({ cod_articulo: art, sinonimo: sin, unidad: (uBulto > 1 ? 'CAJ' : 'UNI'),
                   unidades_caja: uBulto, precio_unidad: precioUnidad,
-                  precio_caja: sdRedondo(precioUnidad * uBulto),
+                  precio_caja: precioCaja,
+                  sin_precio_de_caja: (uBulto > 1 && precioCaja === null),
                   precio_que_viaja: viaja,
                   precio_prev: sinControl ? null : sdRedondo(viaja * 1.078),
-                  va_por_bulto: porBulto,
-                  veredicto: porBulto
-                    ? 'Tango lo tiene POR BULTO: viaja el precio del bulto'
-                    : (sinControl
-                        ? 'sin precio previo en Tango: viaja por unidad, SIN CONTROLAR'
-                        : 'Tango lo tiene por unidad: viaja el precio por unidad') });
+                  va_por_bulto: porBulto || sinCaja,
+                  veredicto: (porBulto || sinCaja) && precioCaja === null
+                    ? 'Tango lo tiene POR BULTO y la lista NO PUBLICA el precio del bulto: '
+                      + 'viaja el de la unidad, SIN CONTROLAR'
+                    : (porBulto
+                        ? 'Tango lo tiene POR BULTO: viaja el precio del bulto QUE PUBLICA LA LISTA'
+                        : (sinControl
+                            ? 'sin precio previo en Tango: viaja por unidad, SIN CONTROLAR'
+                            : 'Tango lo tiene por unidad: viaja el precio por unidad')) });
       }
       /* el hermano por unidad, en los que vienen por bulto: es el caso Brava */
       if (uBulto > 1 && gem.length < 3){
