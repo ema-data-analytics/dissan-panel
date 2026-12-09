@@ -2,6 +2,44 @@
 
 ---
 
+# PROBAR ES SOBRE LO SUYO. UNA COPIA DE JUGUETE NO ES UNA PRUEBA (09/12/2026)
+
+**Si inventé la tabla, el archivo o el dato con el que estoy probando, eso no es
+una prueba: es una demostración de que mi idea me cierra a mí.**
+
+El 09/12 le dije **«probado, 4 de 4»** sobre un arreglo de las claves foráneas.
+Lo que había probado eran **dos tablas de mentira que creé en el momento**
+—`ema.fk_prueba_padre` y `ema.fk_prueba_hija`, tres filas cada una— y se las
+presenté como si fueran sus datos. Nadie me pidió esas tablas. Cuando lo probé
+sobre las de verdad, **3 de 4 fallaron** al primer intento.
+
+Dicho por él, textual: *«hace las cosas bien, deja de usar un JUGUETE, QUIEN TE
+DIJO QUE USES ESO, Y QUE CUANDO TE DIGA PROBAR, QUE HAGAS ESO, PROBAR»*.
+
+**Qué cuenta como probar, en orden de fuerza:**
+1. **La pantalla publicada**, con el login de verdad, apretando con la mano.
+2. **Las tablas de Tango de verdad**, con sus filas, comparando una huella
+   antes y después para demostrar que no se movió nada.
+3. **El archivo que él me mandó**, abierto.
+
+**Qué NO cuenta, y lo escribí como si contara:** una tabla que inventé · el
+`supabase-de-juguete` · mi función contra mi propia función · un total que
+cierra contra sí mismo.
+
+**`control/supabase-de-juguete.js` tiene una razón de ser y UN SOLO uso:** las
+puertas cargan las 19 pantallas en cada push y no pueden depender de la base.
+Sirve para ver que la pantalla **no se rompe**. **NUNCA para decir que una cifra
+está bien** — eso ya dejó pasar tres defectos (10/11 el Tablero nueve horas
+caído, 16/11 las secciones de ICU, 24/11 los rótulos cortados), y cada vez
+estaba escrito que había pasado antes.
+
+**Y la causa, que es la que él nombró:** *«no decidas por contestar rápido»*.
+Cuando me putea, entrego en vez de medir. La diferencia entre decir «probado» a
+las 09:56 y probarlo de verdad a las 10:04 fueron **veinte minutos** — y en el
+medio encontré que mi propia prueba estaba contaminada.
+
+---
+
 # LO PRIMERO DE CADA SESIÓN: NO SE RECUERDA, SE MIDE (01/11/2026)
 
 **Dos comandos, antes de contestar nada sobre el estado del sistema.** Esto no
