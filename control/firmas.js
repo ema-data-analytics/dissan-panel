@@ -175,10 +175,32 @@ async function main(){
   }
 
   for (const f of fallas) console.log('  FALLA  ' + f);
+  /* SE ANOTA LO QUE SE VIO.                                      09/12/2026
+     Hasta hoy esta puerta juntaba cada llamada de las 17 pantallas y al
+     terminar LO TIRABA. Por eso la cobertura «funciones del panel» no tenia
+     numerador y quedaba declarada como no medible: 235 funciones vivas y
+     ninguna forma de saber cuantas se ejercitan de verdad.
+     Si el anotado falla NO se rompe la puerta —lo que mide es otra cosa— pero
+     se dice, porque un control que se traga su propio fallo en silencio es el
+     defecto que este proyecto frena. */
+  let anotadas = 'no se anoto';
+  try {
+    const filas = [];
+    for (const [fn, firmas] of vistas)
+      for (const fi of firmas)
+        filas.push({ funcion: fn, firma: fi,
+                     pantalla: dondeSeVio.get(fn + '|' + fi) || null });
+    const r = await SESION.rpc('api_anotar_firmas', { p_firmas: filas });
+    anotadas = r.ok ? (r.datos + ' firma(s) anotadas en ema.firma_vista')
+                    : ('NO SE PUDO ANOTAR: ' + r.porque);
+  } catch (e) {
+    anotadas = 'NO SE PUDO ANOTAR: ' + (e && e.message || e);
+  }
+
   console.log('\nLAS FIRMAS: ' + fallas.length + ' fallas.');
   console.log('  midio: ' + PANTALLAS.length + ' pantallas · ' + vistas.size +
               ' funciones api_ distintas · ' + probadas +
-              ' firmas preguntadas a PostgREST de verdad, una por una.');
+              ' firmas preguntadas a PostgREST de verdad, una por una. ' + anotadas + '.');
   process.exit(fallas.length ? 1 : 0);
 }
 
