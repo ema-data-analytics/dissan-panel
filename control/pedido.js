@@ -68,6 +68,13 @@ function clasificar(filas){
   for (const r of filas){
     const esViejo = VIEJOS_SIN_MEDICION.indexOf(Number(r.id)) >= 0;
     if (r.semaforo === 'verde') continue;
+    /* UN PEDIDO `descartado` NO CORTA, PERO SE IMPRIME.         09/12/2026
+       Esta linea faltaba y la puerta corto su PRIMER push por dos filas que
+       habia dejado su propio arnes. La identidad de la base ya las excluia
+       (`p.estado <> 'descartado'`) y esta copia en JS no: dos copias de la
+       misma regla separandose el mismo dia que nacieron (30/10). Lo agarro
+       la puerta cortandose a si misma, que es para lo que esta. */
+    if (r.estado === 'descartado') continue;
     const linea = '[' + (r.clave || 'id ' + r.id) + '] ' + r.detalle
                 + ' — pedido: «' + String(r.pedido || '').slice(0, 90) + '»';
     if (esViejo && !r.tiene_medicion) { viejos.push(linea); continue; }

@@ -25,6 +25,20 @@
    1. El semaforo entero (api_estado_del_sistema): una fila por puerta y por
       identidad, con rojo tambien cuando NUNCA SE MIDIO.
    2. Los pedidos del cliente (api_pedidos_del_cliente): lo que EL pidio.
+   3. LA COBERTURA (api_cobertura): cuantas cosas habia y cuantas se miraron.
+
+   LA COBERTURA ES LO QUE HACE QUE «PROBADO» DEJE DE SER UNA PALABRA MIA
+
+   «0 fallas» quiere decir dos cosas distintas y yo las escribia igual: «mire
+   todo y esta bien» o «no mire nada». Mordio tres veces este mes —el 14/11 la
+   fila de totales dio 0 fallas sin haber mirado UNA; el 16/11 el juguete
+   contestaba siempre el caso lleno y la pantalla vacia nunca se probo; el
+   24/11 el juguete tenia nombres de 8 letras y el control de rotulos cortados
+   corrio limpio sin poder cortar nada—.
+   Ahora cada clase trae un numero arriba de otro: 27 de 27 puertas, 108 de 108
+   identidades, 5 de 5 pedidos. **Si algun par activo no da completo, esto
+   escribe NO y nombra los que faltaron.** No hay forma de que yo pase un
+   control sin mirar: el control tendria que mentir sobre su propia cuenta.
 
    QUE NO MIRA, DECLARADO
 
@@ -53,9 +67,11 @@ const ses = require('./sesion.js');
 
   const est = await ses.rpc('api_estado_del_sistema', {});
   const ped = await ses.rpc('api_pedidos_del_cliente', {});
+  const cob = await ses.rpc('api_cobertura', {});
 
-  if (!est.ok || !ped.ok){
-    console.log('NO: no pude leer el estado. ' + (est.porque || '') + ' ' + (ped.porque || ''));
+  if (!est.ok || !ped.ok || !cob.ok){
+    console.log('NO: no pude leer el estado. ' + (est.porque || '') + ' ' +
+                (ped.porque || '') + ' ' + (cob.porque || ''));
     console.log('   NO MEDIDO NO ES LIMPIO: esto no es un «listo».');
     process.exit(1);
   }
@@ -69,12 +85,29 @@ const ses = require('./sesion.js');
   const pedSin = (ped.datos || []).filter(function(x){
     return !x.tiene_medicion && x.estado !== 'descartado' && Number(x.id) <= 8; });
 
-  const mal = rojos.length + pedRoj.length;
+  /* LA COBERTURA. Un par incompleto vale lo mismo que un rojo: «no lo mire»
+     no se puede escribir como «0 fallas». */
+  const cobAct = (cob.datos || []).filter(function(x){ return x.activa; });
+  const cobMal = cobAct.filter(function(x){ return !x.completo; });
+  const cobOff = (cob.datos || []).filter(function(x){ return !x.activa; });
+
+  const mal = rojos.length + pedRoj.length + cobMal.length;
 
   console.log(mal
-    ? 'NO: ' + mal + ' en rojo.'
-    : 'LISTO: todo verde. ' + (est.datos || []).length + ' controles y ' +
-      pedVer.length + ' pedidos del cliente, todos medidos.');
+    ? 'NO: ' + rojos.length + ' control(es) en rojo, ' + pedRoj.length +
+      ' pedido(s) en rojo y ' + cobMal.length + ' cobertura(s) incompleta(s).'
+    : 'LISTO: todo verde y todo mirado. ' + (est.datos || []).length +
+      ' controles, ' + pedVer.length + ' pedidos del cliente, y las ' +
+      cobAct.length + ' coberturas completas.');
+
+  console.log('  CUANTAS HABIA Y CUANTAS SE MIRARON:');
+  for (const k of cobAct)
+    console.log('    ' + (k.completo ? 'OK ' : 'NO ') + k.mirados + ' de ' + k.hay +
+      '  ' + k.que_cuenta +
+      (k.completo ? '' : '\n         faltan: ' + (k.cuales_faltan || '(no las pude nombrar)')));
+  for (const k of cobOff)
+    console.log('    -- SIN MEDIR  ' + k.que_cuenta + '\n         ' +
+      String(k.por_que_no || '').slice(0, 300));
 
   for (const r of rojos)
     console.log('  ROJO  ' + r.control + ' — ' + r.veredicto +
