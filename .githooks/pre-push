@@ -83,6 +83,12 @@ que_mira(){
     # en el repositorio. No hay archivo que cambie cuando cambia lo que mide,
     # asi que declarar un patron seria declarar que no la corre nunca.
     "que las partes sumen")     echo "SIEMPRE" ;;
+    # SIEMPRE a proposito: lo que mide es lo que PIDIO EL CLIENTE, que vive en
+    # ema.pedido y no en el repositorio. Un pedido se puede poner en rojo sin
+    # que yo toque una linea -el 09/12 paso: DISSAN corrigio sinonimos en Tango
+    # y el archivo cambio solo-. Declarar un patron de archivos aca seria
+    # declarar que esta puerta no corre casi nunca.
+    "los pedidos del cliente")  echo "SIEMPRE" ;;
     *)                          echo "SIEMPRE" ;;   # una puerta nueva corre hasta que declare que mira
   esac
 }
@@ -273,6 +279,19 @@ correr "las variables de css" control/css-variables.js node control/css-variable
 # Corre SIEMPRE, no segun que archivos cambien: la medicion envejece sola, y
 # el INDEC publica una vez por mes. Tarda un segundo.
 correr "el ipc"             control/ipc.js        node control/ipc.js
+
+# PUERTA 27 - LOS PEDIDOS DEL CLIENTE.                           09/12/2026
+# Las 26 puertas de arriba miden LO QUE YO TOQUE y las ~100 identidades miden
+# que MIS cifras cierren. Ninguna miraba lo que EL pidio: su pedido vivia en el
+# chat y moria ahi, asi que al terminar no habia contra que comparar y yo
+# contestaba "esta todo bien" mirando mis propias cifras.
+# Y ya lo habia construido: ema.pedido existe desde el 01/11 y su comentario
+# decia "la puerta control/pedido.js corta el push". ESE ARCHIVO NO EXISTIA.
+# Escribi la promesa y no el freno, y la tabla se abandono en 48 horas.
+# Corre SIEMPRE, no segun que archivos cambien: un pedido se puede poner en
+# rojo sin que yo toque una linea -hoy paso, con los sinonimos que DISSAN
+# corrigio en Tango-. Tarda unos segundos.
+correr "los pedidos del cliente" control/pedido.js node control/pedido.js
 
 echo ""
 # UNA PUERTA SALTEADA SE DECLARA. No es verde: es que no se ejercito, y eso
