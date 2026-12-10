@@ -1292,17 +1292,19 @@
                   unidades_caja: uBulto, precio_unidad: precioUnidad,
                   precio_caja: precioCaja,
                   sin_precio_de_caja: (uBulto > 1 && precioCaja === null),
-                  precio_que_viaja: viaja,
-                  precio_prev: sinControl ? null : sdRedondo(viaja * 1.078),
-                  va_por_bulto: porBulto || sinCaja,
-                  veredicto: (porBulto || sinCaja) && precioCaja === null
-                    ? 'Tango lo tiene POR BULTO y la lista NO PUBLICA el precio del bulto: '
-                      + 'viaja el de la unidad, SIN CONTROLAR'
-                    : (porBulto
-                        ? 'Tango lo tiene POR BULTO: viaja el precio del bulto QUE PUBLICA LA LISTA'
-                        : (sinControl
-                            ? 'sin precio previo en Tango: viaja por unidad, SIN CONTROLAR'
-                            : 'Tango lo tiene por unidad: viaja el precio por unidad')) });
+                  /* NI UN PRECIO DE TANGO, IGUAL QUE LA BASE.          10/12/2026
+                     El juguete mandaba precio_prev, precio_que_viaja y
+                     va_por_bulto, que la base saco hoy porque salian de cpa44 —el
+                     precio que Tango ya tenia cargado— y DISSAN dijo «no traigas
+                     ningun precio de Tango». Si el juguete siguiera mandandolos,
+                     la pantalla los pintaria contra el juguete y las puertas no
+                     podrian ver que en produccion ya no estan: es textual el golpe
+                     del 20/11, cuando el juguete le mentia al menu diez dias. */
+                  veredicto: (uBulto > 1 && precioCaja === null)
+                    ? 'la lista NO PUBLICA el precio del bulto: viaja el de la unidad'
+                    : (uBulto > 1
+                        ? 'la lista publica los dos precios: el de la unidad y el del bulto'
+                        : 'la caja trae una sola unidad') });
       }
       /* el hermano por unidad, en los que vienen por bulto: es el caso Brava */
       if (uBulto > 1 && gem.length < 3){
@@ -1351,10 +1353,12 @@
       resumen: { leidas: filas.length + 2, entran: filas.length, afuera: 2,
                  en_el_archivo: filas.length + gem.length + espacio.length,
                  por_caja_que_entran: pc.length,
-                 corregidos_por_bulto: pc.filter(function(x){ return x.va_por_bulto; }).length,
+                 /* LOS DOS CONTADORES SALEN DE LO QUE PUBLICA LA LISTA, no de
+                    comparar contra cpa44 como hasta hoy.           10/12/2026 */
+                 corregidos_por_bulto: pc.filter(function(x){ return x.precio_caja !== null; }).length,
                  gemelos_por_unidad: gem.length,
                  sinonimos_con_espacio: espacio.length,
-                 por_bulto_sin_control: pc.filter(function(x){ return x.precio_prev === null; }).length,
+                 por_bulto_sin_control: pc.filter(function(x){ return x.sin_precio_de_caja; }).length,
                  dif_costo_contra_la_lectura: 0,
                  /* en true a proposito: es la unica forma de que alguna puerta
                     pinte el aviso de "este archivo no se puede subir todavia".

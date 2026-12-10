@@ -1276,8 +1276,14 @@ function lpPintar() {
      que el pie de la puerta 12 del 14/11 —un control que pasa sin declarar que
      midio es media medicion— aplicada a lo que ve la persona. */
   {
-    var nBulto = Number(res.corregidos_por_bulto || 0);
-    var nSinC  = Number(res.por_bulto_sin_control || 0);
+    /* LO QUE SE CUENTA ES CUANTOS SALEN DE A DOS, NO CUANTOS "CORREGI".
+                                                                10/12/2026
+       `corregidos_por_bulto` y `por_bulto_sin_control` los calculaba la base
+       comparando contra cpa44, el precio que Tango ya tenia cargado: era la
+       fuente con la que yo decidia, y decidir con eso fue la cagada del 15/11.
+       Lo que importa ahora es cuantos articulos salen con DOS renglones, y eso
+       lo dice el maestro de Tango (el hermano terminado en U), no un precio. */
+    var nPar = (a.gemelos || []).length;
     var hayBulto = !!(a.por_caja && a.por_caja.length);
     /* LOS QUE VAN POR BULTO Y LA LISTA NO PUBLICA EL PRECIO DEL BULTO.
                                                                 08/12/2026
@@ -1292,21 +1298,29 @@ function lpPintar() {
           ? '<b>Ninguno.</b> Tango no compra por bulto ningún artículo de esta lista, así que '
           + 'no hay precio que corregir: los ' + num(res.entran) + ' renglones viajan con el '
           + 'precio por unidad.'
-          : ((nBulto ? '<b>' + num(nBulto) + '</b> con el precio pasado al del bulto, '
-                     + 'porque el precio que Tango ya tiene cargado para esta lista está por bulto. '
+          : ((nPar ? '<b>' + num(nPar) + '</b> salen con <b>dos renglones</b>: el sinónimo tal cual '
+                   + 'con el precio del bulto y el terminado en <b>U</b> con el de la unidad, los '
+                   + 'dos tal como los publica la lista. '
                : '')
-           + (nSinC ? '<b>' + num(nSinC) + '</b> que Tango no tiene cargados todavía: viajan con el '
-                    + 'precio por unidad y <b>nadie los puede controlar</b>, hay que mirarlos a mano. '
+           + (nSinCaja ? '<b>' + num(nSinCaja) + '</b> donde <b>la lista no publica el precio '
+                       + 'del bulto</b>: viajan con el precio por unidad y hay que mirarlos a '
+                       + 'mano. No se calcula: la cuenta «unidad × unidades» no da el número '
+                       + 'del proveedor. '
                : '')
-           + (nSinCaja ? '<b>' + num(nSinCaja) + '</b> que Tango compra por bulto pero <b>la '
-                       + 'lista no publica el precio del bulto</b>: viajan con el precio por '
-                       + 'unidad y hay que mirarlos a mano. No se calcula: la cuenta '
-                       + '«unidad × unidades» no da el número del proveedor. '
-               : '')
-           + 'Los dos precios —el de la unidad y el del bulto— salen de las columnas que la '
-           + 'lista del proveedor publica; ninguno se calcula. '
-           + 'La columna «Ya en Tango» es la fuente contra la que se decidió, y «razón» es cuántas '
-           + 'veces entra el precio que viaja en el que Tango tiene: cerca de 1 está bien.'))
+           /* NINGUN PRECIO DE TANGO EN LA PANTALLA.                 10/12/2026
+              Decia que el precio se pasaba al del bulto «porque el precio que
+              Tango ya tiene cargado para esta lista está por bulto», y mostraba
+              dos columnas sacadas de cpa44: «Ya en Tango» y «razón». Esa era la
+              fuente con la que yo DECIDIA, y decidir con eso fue la cagada del
+              15/11. Dicho por DISSAN: «no traigas ningun precio de Tango».
+              Y la columna «Precio que viaja» salia de una cuenta que el ARCHIVO
+              ya no usa: la pantalla podia mostrar un numero que el archivo no
+              lleva, que es textual el defecto del 08/12. El precio que viaja de
+              verdad esta abajo, en la grilla del archivo. */
+           + 'Los dos precios —el de la unidad y el del bulto— <b>salen de las columnas que la '
+           + 'lista del proveedor publica</b>; ninguno se calcula y ninguno sale de Tango. '
+           + 'Quién lleva dos renglones lo dice el maestro de Tango, que tiene los dos '
+           + 'artículos cargados (el de la caja y el terminado en U).'))
       + '</div>');
   }
   if (a.por_caja && a.por_caja.length) {
@@ -1320,12 +1334,9 @@ function lpPintar() {
          publica la lista, y si no lo publica sale «—». */
       + '<th>Unidades por bulto</th><th>Precio por unidad<br><small>lo publica la lista</small></th>'
       + '<th>Precio del bulto<br><small>lo publica la lista</small></th>'
-      + '<th>Precio que viaja</th><th>Ya en Tango</th><th>razón</th><th>Qué se hizo</th>'
+      + '<th>Qué publica la lista</th>'
       + '</tr></thead><tbody>');
     a.por_caja.forEach(function (c) {
-      var prev  = (c.precio_prev === null || c.precio_prev === undefined) ? null : Number(c.precio_prev);
-      var viaja = Number(c.precio_que_viaja);
-      var raz   = (prev && viaja) ? (prev / viaja) : null;
       h.push('<tr><td>' + esc(c.cod_articulo) + '</td><td>' + esc(c.sinonimo) + '</td>'
         + '<td><span class="lp-chip lp-chip-caja">' + esc(c.unidad) + '</span></td>'
         + '<td class="num" data-v="' + esc(c.unidades_caja) + '">' + num(c.unidades_caja) + '</td>'
@@ -1334,12 +1345,6 @@ function lpPintar() {
                                           ? '' : c.precio_caja) + '">'
         + (c.precio_caja === null || c.precio_caja === undefined
             ? '—' : exacto(c.precio_caja)) + '</td>'
-        + '<td class="num" data-v="' + esc(c.precio_que_viaja) + '"><b>'
-        + exacto(c.precio_que_viaja) + '</b></td>'
-        + '<td class="num" data-v="' + esc(prev === null ? '' : prev) + '">'
-        + (prev === null ? '—' : exacto(prev)) + '</td>'
-        + '<td class="num" data-v="' + esc(raz === null ? '' : raz) + '">'
-        + (raz === null ? '—' : raz.toFixed(3).replace('.', ',')) + '</td>'
         + '<td>' + esc(c.veredicto) + '</td></tr>');
     });
     h.push('</tbody></table></div>');

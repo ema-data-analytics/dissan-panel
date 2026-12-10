@@ -808,18 +808,34 @@ function servidor() {
       falla('el bloque por bulto', 'la_pantalla_pinto_undefined',
             sucias.length + ' celda(s) con undefined/NaN: ' + sucias.slice(0, 4).join(' · '));
     }
-    ['Precio que viaja', 'Ya en Tango', 'razón'].forEach(function (t) {
-      if ((P.encabezados || []).indexOf(t) < 0) {
-        falla('el bloque por bulto', 'falta_una_columna',
-              'falta la columna "' + t + '", que es CONTRA QUE se decidio el precio');
+    /* NI UNA COLUMNA CON UN PRECIO DE TANGO.                      10/12/2026
+       Dicho por DISSAN, textual: «QUE CARAJO ME IMPORTA LO QUE PAGARON, VOS
+       ARMA EL PRECIO EN BASE AL PDF NO TRAIGAS NINGUN PRECIO DE TANGO». Este
+       bloque mostraba «Ya en Tango» (cpa44) y una «razon» al lado: era la
+       fuente con la que yo DECIDIA el precio, y decidir con eso fue la cagada
+       del 15/11. Antes esta puerta EXIGIA esas tres columnas; ahora exige que
+       NO esten. Y «Precio que viaja» tambien se fue, porque salia de una cuenta
+       que el archivo ya no usa: la pantalla podia mostrar un numero que el
+       archivo no lleva, textual el defecto del 08/12. */
+    (P.encabezados || []).forEach(function (t) {
+      if (/tango|ya en|razón|razon|precio que viaja/i.test(String(t))) {
+        falla('el bloque por bulto', 'la_pantalla_muestra_un_precio_de_tango',
+              'la columna "' + t + '" no tiene que estar: ningun precio de Tango va a la pantalla');
       }
     });
-    if (!/no hay con qué decidir|SIN CONTROLAR|no tiene.*cargado/i.test(P.pie || '')
-        && P.esperado.sin_control > 0) {
-      falla('el bloque por bulto', 'no_declara_lo_que_no_controla',
-            'hay ' + P.esperado.sin_control + ' articulo(s) sin precio previo en Tango y el pie '
-          + 'de la seccion no lo declara: "' + String(P.pie || '').slice(0, 120) + '"');
+    if (!/ninguno se calcula y ninguno sale de Tango/i.test(P.pie || '')) {
+      falla('el bloque por bulto', 'el_pie_no_declara_de_donde_salen_los_precios',
+            'el pie no dice que los dos precios salen de las columnas que publica la lista y que '
+          + 'ninguno sale de Tango: "' + String(P.pie || '').slice(0, 160) + '"');
     }
+    /* Y SE FUE EL CONTROL DE «no declara lo que no controla».       10/12/2026
+       Exigia que el pie dijera «SIN CONTROLAR» cuando habia articulos sin
+       precio previo en Tango. Ese «control» ERA la comparacion contra cpa44, o
+       sea la cagada misma: ya no existe, asi que el pie no tiene nada que
+       declarar ahi. Lo que sigue en pie es el de abajo, que es sobre el
+       DOCUMENTO del proveedor: si la lista no publica el precio del bulto, hay
+       que decirlo. */
+
     /* LOS QUE VAN POR BULTO Y LA LISTA NO PUBLICA EL PRECIO DEL BULTO.
                                                                 08/12/2026
        Ahi NO se inventa el precio: viaja el de la unidad, y el pie tiene que
@@ -1106,8 +1122,9 @@ function servidor() {
   const quePintoElBulto = P.hay_bloque
     ? 'el bloque «vienen por bulto» PINTADO de verdad con lpPintar: ' + P.renglones
       + ' de ' + P.esperado.renglones + ' renglones, ' + P.esperado.corregidos
-      + ' con el precio corregido al del bulto y ' + P.esperado.sin_control
-      + ' declarado(s) sin control, las tres columnas del control presentes, '
+      + ' de los que la lista publica el precio del bulto y ' + P.esperado.sin_caja
+      + ' donde no lo publica y queda declarado, NI UNA columna con un precio de Tango '
+      + 'y el pie diciendo que ninguno sale de Tango, '
       + P.filas_del_archivo + ' de ' + P.esperado.filas + ' renglones en la grilla del '
       + 'archivo y 0 celdas con undefined, mas los dos avisos que importan antes de subir '
       + '—que el archivo NO SE PUEDE SUBIR sin lista en Tango, y que la vigencia YA VENCIO— '

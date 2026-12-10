@@ -2,6 +2,127 @@
 
 ---
 
+# EL PRECIO SALE DEL DOCUMENTO DEL PROVEEDOR. NUNCA DE TANGO, NUNCA DE UNA
+# CUENTA MIA (10/12/2026)
+
+**«NO TENES QUE PONER NINGUN DESCUENTO, NADA, SUBIR EN EL EXCEL EL PRECIO DEL
+PDF, O DEL EXCEL QUE TE MANDAN PARA CREAR EL ARCHIVO, NADA MAS»** ·
+**«QUE CARAJO ME IMPORTA LO QUE PAGARON, VOS ARMA EL PRECIO EN BASE AL PDF NO
+TRAIGAS NINGUN PRECIO DE TANGO»**. Textual, las dos.
+
+**POR QUÉ FUI A TANGO, EL MECANISMO EN DOS PASOS, Y ES EL DE SIEMPRE:**
+**(1)** me faltaba un dato —si el precio va por unidad o por caja— y **lo
+DEDUJE** de `cpa44`, el precio que Tango ya tenía cargado, en vez de ir a
+buscarlo al documento. *La pregunta que nunca me hice es la única que importaba:
+«¿esto está escrito en el documento del proveedor?». Estaba, en la columna de al
+lado.* **(2)** después **validé la deducción contra sí misma**: la identidad
+comparaba el archivo contra `cpa44`, la misma fuente con la que la regla decidía.
+Cerraba siempre.
+**Y el fondo:** el 15/11 decidí **por mi cuenta** que los artículos por bulto
+llevaran el precio de la caja, y una vez que esa decisión estaba en el código leí
+su corrección del 08/12 **como si me diera la razón**.
+**El descuento es lo mismo en chico:** `cotiza.lista_proveedor.factor` lo llené
+yo solo — COLOPLAST **0,72**, DROGUERÍA **0,75**, GAVAMAX **0,80**. Nadie me lo
+dijo. Hoy las 14 en **factor 1**, las filas viejas en
+`ema.lista_proveedor_antes_del_10_12`.
+
+**LA REGLA: dos renglones cuando la lista publica los dos precios.** El sinónimo
+tal cual con el precio de la caja **que publica el PDF**, y el sinónimo **+ U**
+con el de la unidad **que publica el PDF**. **Quién lleva dos renglones no lo
+decido yo ni una palabra de la descripción: lo decide el MAESTRO de Tango**, que
+tiene los dos artículos cargados. 15 pares en COLOPLAST — y **filtrar por la
+palabra «Brava» habría dejado afuera justo el 12037 que mandó DISSAN, que es
+«Protective»**. Las cuatro condiciones del par viven en **una sola copia** dentro
+de `cotiza.armar_v2`.
+Probado en la pantalla **publicada**, con el .xlsx bajado y abierto: `12037` =
+**202.791,71** · `12037U` = **6.759,73** · COLOPLAST **261 = 261** · GAVAMAX
+**61 = 61** · **0 precios que el PDF no publique**.
+
+**«PROBADO» LO USÉ PARA TRES COSAS DISTINTAS y la ambigüedad siempre me
+favoreció:** consulté la base · cargué la pantalla contra el juguete · abrí la
+pantalla publicada. El 09/12 abrí el Excel y **miré sólo las columnas que yo
+había tocado**: no comparé un solo precio, y dije «sí» cinco veces.
+
+**UNA PRUEBA ADENTRO DE UN SOLO BLOQUE `do` NO PRUEBA NADA.** Metí las tres caras
+de un control en un bloque, el bloque volvió atrás entero, y **leí el conteo de
+filas como evidencia**: le dije que el candado había rechazado un caso bueno y
+era falso. **Cada cara va en su propia llamada** — escrito desde el 11/11.
+
+**UNA FUNCIÓN QUE TARDA 8 SEGUNDOS DEJA CIEGA A LA PUERTA IGUAL.** Mi
+`api_listas_gemelos_u_v1` tenía el maestro en un CTE común y un `exists`
+correlacionado: 251 × 15.000 `regexp_replace` → timeout, y el control cantó **15
+fallas falsas**. `as materialized` + semijoin. El control **declaró** que no
+había podido preguntar, y eso lo salvó de ser un verde falso.
+
+**Y EL `accept` DE UN `<input file>` NO SE ENSANCHA DE PASO.** Agregué
+`.csv .xls .xlsm` junto con las imágenes, formatos que el motor **no lee** — el
+aviso estaba escrito **tres renglones más arriba**, de cuando el mismo control me
+encontró lo mismo el 01/11 en el mismo campo. **La puerta de los rótulos cortó el
+push y tenía razón.**
+
+---
+
+# LO QUE PIDIÓ EL USUARIO, CON SU NÚMERO — EL CONTROL AL MOMENTO DEL CHAT
+# (10/12/2026)
+
+Dicho por él: **«EL CONTROL TUYO ES AL MOMENTO DEL CHAT»**. Las 27 puertas corren
+cuando yo pusheo; **la cagada pasa antes, cuando leo su mensaje y decido.** Y el
+09/12 la puerta que mira «lo que pidió el cliente» **pasó en verde** sobre una
+orden que había escrito **yo, con mis palabras, ya entendida al revés**.
+
+- **`ema.orden_del_usuario`** — su mensaje **copiado y pegado**. Mi resumen va al
+  lado y **no lo mira ningún control**.
+- **`ema.orden_valor_esperado` + el trigger
+  `ema.valor_esperado_sale_de_sus_palabras()`** — **rechaza toda fila cuyo valor
+  o clave no aparezca LITERAL dentro de su texto.** No puedo inventar un valor
+  esperado ni «interpretar» el pedido. Medido, cada cara aparte: `36629.31` (el
+  número que mandaba la pantalla) **rechazado** · la clave `120115`, que no
+  nombró, **rechazada** · `$ 202.791,71`, su mismo número con separadores,
+  **aceptado**. 3 de 3.
+- **`ema.orden_medir_con(armador, anotar)`** — busca ese número **adentro de lo
+  que se entrega**. No me pregunta a mí si está hecho. **Lo que no se puede medir
+  queda en `ok = null`, y null no es un pase.**
+- **PUERTA `lo que pidió el usuario` (`control/orden.js`)** — corta si falta un
+  número suyo, si no se pudo medir, o si **una orden abierta no tiene un solo
+  número que buscar**: eso me obliga a ir a preguntarle un ejemplo en vez de
+  adivinar. **Y exige las tres caras en cada corrida** (limpio 0 · con
+  `cotiza.armar_arnes_como_antes_del_10_12` más de 0 · limpio 0), porque *una
+  identidad que nunca corrió es una puerta que no existe*.
+- **Identidad `ordenes_del_usuario_cumplidas`**, para que el semáforo lo muestre
+  sin esperar un push. Caras: verde 0 → rojo 1 con una orden sin número → verde 0.
+
+**Lo que esto NO hace, declarado:** no mide si entendí bien el pedido. Mide que
+el número que él escribió esté en lo que se entrega, y si su mensaje no trae
+número, **corta y obliga a preguntar**.
+
+---
+
+# LA LISTA QUE LLEGA COMO IMAGEN SE LEE, Y SALE DECLARADO (10/12/2026)
+
+«TAMBIEN AGREGA SI MANDAN PNG, IMAGENES, ETC.. QUE SEA PARA CUALQUIER ARCHIVO».
+Se lee con **tesseract.js en el navegador** y **no cuesta un centavo**.
+
+**El parser de renglones de texto, sin geometría, medido contra pdfplumber:**
+GAVAMAX **78 = 78** y 0 precios distintos · COLOPLAST **251 = 251**, 0 precios de
+unidad, 0 de caja y 0 unidades por caja distintas. Tres cosas que hubo que medir:
+**el código puede ser varios tokens** (`AD 17 P` es AD17P y `AD 17` es otro
+artículo más barato) · **un número seguido de una unidad de medida no es plata**
+(`0.50 mts` me daba $0,50 en 15 renglones) · **`lpANumero('$4.541,42')` devuelve
+NULL** y sin sacarle el signo COLOPLAST leía **0 de 251**.
+
+**Las dos listas son ambiguas entre sí sin geometría**, así que el proveedor
+declara `ocr: { cod_tokens, unidades_token }` en `cotiza.lista_proveedor.lectura`.
+
+**EL OCR DE VERDAD, con la misma librería que baja el navegador:** COLOPLAST,
+17 páginas, 52 s → **251 de 251 renglones y los 251 precios idénticos**. GAVAMAX,
+10 páginas → **25 de 78 y 0 precios buenos**: su PDF tiene el código y el precio
+en celdas sombreadas y el OCR devuelve `EC`, `CC`, `190705`. **Lee bien las
+descripciones y mal lo que importa.** Eso **sale escrito en la pantalla** con los
+números de la corrida. *Un número que puede venir de una letra mal reconocida no
+se entrega en silencio.*
+
+---
+
 # PROBAR ES SOBRE LO SUYO. UNA COPIA DE JUGUETE NO ES UNA PRUEBA (09/12/2026)
 
 **Si inventé la tabla, el archivo o el dato con el que estoy probando, eso no es
