@@ -293,6 +293,24 @@ correr "el ipc"             control/ipc.js        node control/ipc.js
 # corrigio en Tango-. Tarda unos segundos.
 correr "los pedidos del cliente" control/pedido.js node control/pedido.js
 
+# PUERTA 28 - LO QUE PIDIO EL USUARIO, CON SU NUMERO.             10/12/2026
+# Dicho por el, textual: «EL CONTROL TUYO ES AL MOMENTO DEL CHAT».
+# Las 27 puertas de arriba corren cuando YO pusheo, y la cagada pasa ANTES: en
+# el segundo en que leo su mensaje y decido algo que no me pidio. Hoy el 15/11
+# me volvio a morder -yo habia decidido POR MI CUENTA que el precio del bulto
+# saliera de lo que Tango ya tenia cargado, en vez de leerlo del PDF- y cuando
+# el me corrigio el 08/12 lei su mensaje como si me diera la razon.
+# Y LA PUERTA 27 PASO EN VERDE EL 09/12 sobre un pedido que habia escrito YO
+# con mis palabras, ya entendido al reves. Esta mira otra cosa: el mensaje
+# COPIADO Y PEGADO y el NUMERO QUE EL ESCRIBIO, buscado adentro de lo que se
+# entrega. El trigger de la base no deja cargar un valor esperado que no este
+# literal en su texto, asi que no puedo inventarlo ni interpretarlo.
+# Y CORTA tambien cuando una orden abierta no tiene un solo numero que buscar:
+# eso me obliga a ir a preguntarle un ejemplo en vez de adivinar.
+# Corre SIEMPRE: lo que mide vive en la base y se puede poner en rojo sin que
+# yo toque una linea. Tarda unos segundos.
+correr "lo que pidio el usuario" control/orden.js node control/orden.js
+
 echo ""
 # UNA PUERTA SALTEADA SE DECLARA. No es verde: es que no se ejercito, y eso
 # hay que decirlo con todas las letras o "pasan todos" seria mentira.
