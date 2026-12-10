@@ -83,7 +83,11 @@
            error aparecia despues de subirlo. Lo encontro control/rotulo.js
            el 01/11, no yo. Si algun dia el motor aprende otro formato, se
            agrega en los dos lados o el control corta. -->
-      <input id="lpArch" class="lp-file" type="file" accept=".pdf,.xlsx">
+      <!-- CUALQUIER ARCHIVO. Pedido de DISSAN el 10/12/2026: «TAMBIEN AGREGA SI
+           MANDAN PNG, IMAGENES, ETC.. QUE SEA PARA CUALQUIER ARCHIVO». El PDF
+           y la imagen se leen en el navegador, el Excel en la Edge Function. -->
+      <input id="lpArch" class="lp-file" type="file"
+             accept=".pdf,.xlsx,.xlsm,.xls,.csv,.png,.jpg,.jpeg,.gif,.bmp,.webp,.tif,.tiff,image/*">
     </div>
     <div class="lp-campo">
       <!-- LA VIGENCIA LA PONE EL QUE SUBE LA LISTA.              15/11/2026
@@ -130,6 +134,6 @@
      listas.js con un import() dinamico, y recien cuando hay un PDF. Asi no hay
      orden de carga que respetar, no quedan globales nuevas, y el camino del
      Excel no baja 1,7 MB que no usa. -->
-<script src="js/listas.js?v=16"></script>
+<script src="js/listas.js?v=17"></script>
 </body>
 </html>

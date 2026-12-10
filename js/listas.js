@@ -383,6 +383,23 @@ function lpBordeDescripcion(lns, r) {
 }
 
 /** el precio: anclado al signo de moneda, o por franja de x */
+/* LAS UNIDADES POR CAJA CUANDO EL PROVEEDOR LAS ESCRIBE EN LA DESCRIPCION Y NO
+   EN UNA COLUMNA.                                                 10/12/2026
+   GAVAMAX no tiene columna de unidades: lo dice adentro del texto — «Llave de
+   tres vias con prolongador 7 cm. (caja por 350 unid.)». Sin esto, CAL3VP y
+   CAL3VPO salian al archivo SIN la U.
+   UNA SOLA COPIA, porque la usan el camino del PDF y el del OCR, y dos copias
+   de la misma cosa se separan con el tiempo (30/10).
+   NO SE INVENTA NADA: se lee lo que el documento escribe. Si no lo escribe,
+   devuelve null. */
+function lpCajaDeTexto(txt) {
+  if (!txt) return null;
+  var m = String(txt).match(/caja\s*(?:x|por|de)?\s*(\d{1,5})\s*unid/i);
+  if (!m) return null;
+  var n = parseInt(m[1], 10);
+  return n > 0 ? n : null;
+}
+
 function lpPrecioDeLinea(ln, pcfg) {
   var modo = (pcfg && pcfg.modo) ? pcfg.modo : 'moneda';
   if (modo === 'rango') {
@@ -529,10 +546,7 @@ function lpLeerPdf(buf, cfg, diag) {
                NO SE INVENTA NADA: se lee lo que el PDF escribe. Si no lo
                escribe, queda en null como antes. */
             var dsc = lpTextoFranja(ln, fDesc) || null;
-            if (caja === null && dsc) {
-              var mc = dsc.match(/caja\s*(?:x|por|de)?\s*(\d{1,5})\s*unid/i);
-              if (mc) { var cu = parseInt(mc[1], 10); if (cu > 0) caja = cu; }
-            }
+            if (caja === null) caja = lpCajaDeTexto(dsc);
             filas.push({ cod: cod,
                          descripcion: dsc,
                          precio: precio, precio_caja: precioCaja,
@@ -546,6 +560,195 @@ function lpLeerPdf(buf, cfg, diag) {
   });
 }
 
+/* =========================================================================
+   LA LISTA QUE LLEGA COMO IMAGEN (O COMO PDF ESCANEADO)
+   =========================================================================
+   Pedido de DISSAN, textual, 10/12/2026: «Y ESTA VIENDO ARCHIVOS EN PDF,
+   EXCEL, TAMBIEN AGREGA SI MANDAN PNG, IMAGENES, ETC.. QUE SEA PARA CUALQUIER
+   ARCHIVO». Hasta hoy una imagen se rechazaba con «pedirla en Excel o PDF».
+
+   SE LEE EN EL NAVEGADOR, CON tesseract.js, Y NO CUESTA UN CENTAVO: no pasa
+   por la API de ningun modelo. La libreria y los datos del idioma se bajan de
+   jsdelivr la primera vez y quedan en el cache del navegador.
+
+   Y LO QUE NO SE NEGOCIA: un precio leido por OCR SALE DECLARADO COMO TAL, en
+   un aviso arriba de todo y renglon por renglon. Hoy mismo DISSAN abrio un
+   archivo con precios que yo habia calculado y lo primero que vieron fue que
+   no eran los del PDF; un numero que puede venir de una letra mal reconocida
+   no se entrega en silencio. El que lo sube tiene que saber que eso se
+   controla antes.
+   ========================================================================= */
+var LP_OCR_VER = '5.1.1';
+var LP_OCR_JS = 'https://cdn.jsdelivr.net/npm/tesseract.js@' + LP_OCR_VER + '/dist/tesseract.min.js';
+var LP_OCR_WORKER = 'https://cdn.jsdelivr.net/npm/tesseract.js@' + LP_OCR_VER + '/dist/worker.min.js';
+var LP_OCR_CORE = 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.0';
+var LP_OCR_LANG = 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/spa@1.0.0/4.0.0_best_int';
+
+function lpTesseract() {
+  if (window.Tesseract) return Promise.resolve(window.Tesseract);
+  if (window.__LP_OCR_CARGA) return window.__LP_OCR_CARGA;
+  window.__LP_OCR_CARGA = new Promise(function (ok, mal) {
+    var s = document.createElement('script');
+    s.src = LP_OCR_JS;
+    s.onload = function () {
+      if (window.Tesseract) ok(window.Tesseract);
+      else mal(new Error('tesseract.js cargo pero no dejo nada'));
+    };
+    s.onerror = function () { mal(new Error('no se pudo bajar el lector de imagenes (tesseract.js)')); };
+    document.head.appendChild(s);
+  });
+  return window.__LP_OCR_CARGA;
+}
+
+/* EL RENGLON DE TEXTO, SIN GEOMETRIA.                            10/12/2026
+   El OCR devuelve renglones de texto, no items con coordenadas, asi que las
+   franjas de x del camino del PDF no sirven. La regla es la que MEDI contra la
+   lista de GAVAMAX de verdad: el codigo es la corrida de tokens de la
+   izquierda que NO tienen una minuscula adentro, y el precio es el ultimo
+   token numerico. Medido: 'AD 17 P' es AD17P y 'AD 17' a secas es otro
+   articulo mas barato; 'AD 4 13' es AD413. Los 61 codigos del archivo
+   publicado estan los 61 en esa extraccion.
+   El numero se lee en los DOS idiomas con lpANumero (regla del 05/11): la
+   misma lista trae 1.538,96 y 0.25. */
+function lpLeerLineas(lineas, cfg) {
+  var fmt = String(lpDef(cfg && cfg.fmt, 'ar'));
+  var quiero = Number(lpDef(cfg && cfg.precio && cfg.precio.ocurrencia, 1));
+  var quieroCaja = (cfg && cfg.precio_caja && cfg.precio_caja.ocurrencia)
+    ? Number(cfg.precio_caja.ocurrencia) : null;
+  var codRe = (cfg && cfg.cod_re) ? new RegExp(cfg.cod_re) : null;
+  var maxcod = Number(lpDef(cfg && cfg.max_cod, 22));
+  var filas = [], descartes = [], muestra = [];
+  var i, j, ln, tk, nums, cod, desc, pos, v, precio, precioCaja;
+
+  /* UN TOKEN DE PLATA SE DISTINGUE DE UN PEDAZO DE CODIGO POR LOS DOS DECIMALES
+     O POR EL SIGNO, NO POR SER UN NUMERO. 'AD 17 P 3.264,66' tiene CUATRO
+     tokens sin minusculas y el codigo son los tres primeros: si cortara en el
+     primer numero, el codigo quedaria en «AD» y AD17P se confundiria con AD17,
+     que es otro articulo mas barato. Medido contra la lista de GAVAMAX. */
+  /* Y UN NUMERO SEGUIDO DE UNA UNIDAD DE MEDIDA NO ES PLATA.      10/12/2026
+     Medido sobre la lista de GAVAMAX: «CA 2605 Prolongador calibre 2,6 mm x
+     0.50 mts de largo (caja x 500 unid.).LIBRE DE LATEX 1.138,24». El 0.50 son
+     metros y tiene la misma forma que un precio: sin esto, el parser leia
+     $0,50 en 15 renglones. Y no se puede resolver tomando "el ultimo numero"
+     nomas, porque COLOPLAST publica CUATRO precios por renglon y el que va es
+     el primero. Lo que SI es mecanico es que a un precio no le sigue «mts». */
+  var LP_UNIDAD = /^(mts?|m|cms?|mm|mls?|cc|lts?|grs?|kg|un|uni|unid|unidades?)\b\.?$/i;
+  var esPlata = function (t, sig) {
+    if (sig && LP_UNIDAD.test(sig)) return false;
+    return /^(\$|USD|U\$S|US\$)/.test(t) || /[.,]\d{2}$/.test(t);
+  };
+  /* EL SIGNO SE SACA ANTES DE LEER EL NUMERO. lpANumero('$4.541,42') devuelve
+     NULL —el signo le deja un Number('$4541.42') = NaN— y en el camino del PDF
+     eso no pasa porque pdf.js trae el «$» como un item aparte. Sin esto, la
+     lista de COLOPLAST leia 0 renglones de 251. */
+  var sinSigno = function (t) { return String(t).replace(/^(\$|USD|U\$S|US\$)\s*/, ''); };
+
+  for (i = 0; i < lineas.length; i++) {
+    ln = String(lineas[i] || '').replace(/\s+/g, ' ').trim();
+    if (!ln) continue;
+    if (muestra.length < 12) muestra.push(ln);
+    tk = ln.split(' ');
+    /* EL CODIGO: los tokens de la izquierda sin minusculas y que no son plata,
+       y nunca el ultimo token, que es el precio.
+       DOS LISTAS DE VERDAD, Y SON AMBIGUAS ENTRE SI SIN GEOMETRIA:
+         GAVAMAX    «AD 17 P 3.264,66»            -> el codigo son 3 tokens
+         COLOPLAST  «12037 30 Protective ... $..» -> el codigo es 1 y el 30 son
+                                                     las unidades por caja
+       Las dos tienen la misma forma. Sin una columna que lo diga NO se puede
+       resolver, asi que la regla generica toma todos los tokens —medida contra
+       GAVAMAX: 78 de 78 codigos y 0 precios distintos— y el proveedor puede
+       declarar `ocr: { cod_tokens: 1, unidades_token: 2 }`, que es lo que hace
+       falta para COLOPLAST. Lo que NO se hace es adivinar en silencio: el aviso
+       de arriba dice que la lista vino como imagen y que hay que controlarla
+       renglon por renglon. */
+    var nCod = (cfg && cfg.ocr && cfg.ocr.cod_tokens) ? Number(cfg.ocr.cod_tokens) : 0;
+    var iUni = (cfg && cfg.ocr && cfg.ocr.unidades_token) ? Number(cfg.ocr.unidades_token) : 0;
+    cod = [];
+    for (j = 0; j < tk.length - 1; j++) {
+      if (nCod && j >= nCod) break;
+      if (/[a-z]/.test(tk[j]) || esPlata(tk[j], tk[j + 1])) break;
+      cod.push(tk[j]);
+    }
+    cod = cod.join('');
+    if (!cod || cod.length > maxcod || !/[A-Z0-9]/.test(cod)) {
+      descartes.push({ linea: ln, porque: 'no arranca con algo que parezca un codigo' });
+      continue;
+    }
+    if (codRe && !codRe.test(cod)) {
+      descartes.push({ linea: ln, porque: 'el codigo no cumple cod_re' });
+      continue;
+    }
+    /* los importes, de izquierda a derecha, DESPUES del codigo, para poder
+       pedir una ocurrencia como en el camino del PDF */
+    nums = [];
+    for (j = 0; j < tk.length; j++) {
+      if (!esPlata(tk[j], tk[j + 1])) continue;
+      v = lpANumero(sinSigno(tk[j]), fmt);
+      if (v !== null && v > 0) nums.push({ i: j, v: v });
+    }
+    if (!nums.length) {   /* ningun token con pinta de plata: el ultimo numerico */
+      v = lpANumero(sinSigno(tk[tk.length - 1]), fmt);
+      if (v !== null && v > 0) nums.push({ i: tk.length - 1, v: v });
+    }
+    if (!nums.length) { descartes.push({ linea: ln, porque: 'sin ningun importe' }); continue; }
+    pos = (quiero >= 1 && quiero <= nums.length) ? nums[quiero - 1] : nums[nums.length - 1];
+    precio = pos.v;
+    precioCaja = (quieroCaja && quieroCaja <= nums.length) ? nums[quieroCaja - 1].v : null;
+    /* la descripcion: las palabras que hay entre el codigo y el importe tomado */
+    desc = tk.slice(0, pos.i).filter(function (t) { return /[a-z]/.test(t); }).join(' ') || null;
+    /* LAS UNIDADES POR CAJA: la columna que el proveedor declare, y si no la
+       declara, lo que diga la descripcion. Nunca una cuenta. */
+    var uc = null;
+    if (iUni && tk[iUni - 1] !== undefined && /^\d{1,5}$/.test(tk[iUni - 1])) {
+      uc = parseInt(tk[iUni - 1], 10) || null;
+    }
+    if (uc === null) uc = lpCajaDeTexto(desc);
+    filas.push({ cod: cod, descripcion: desc, precio: precio,
+                 precio_caja: precioCaja, caja: uc, pag: 1 });
+  }
+  return { filas: filas, descartes: descartes, muestra: muestra, paginas: 1,
+           motor: 'tesseract.js ' + LP_OCR_VER + ' (OCR) · en el navegador', ocr: true };
+}
+
+/* La imagen -> texto -> renglones. Y el PDF escaneado pasa por aca tambien,
+   dibujado pagina por pagina con pdf.js, que ya esta cargado. */
+function lpOcrDeImagenes(fuentes, avisar) {
+  return lpTesseract().then(function (T) {
+    return T.createWorker('spa', 1, {
+      workerPath: LP_OCR_WORKER, corePath: LP_OCR_CORE, langPath: LP_OCR_LANG,
+      logger: function (m) {
+        if (avisar && m && m.status) avisar(m.status + (m.progress ? ' ' + Math.round(m.progress * 100) + '%' : ''));
+      }
+    }).then(function (w) {
+      var textos = [], k = 0;
+      function una() {
+        if (k >= fuentes.length) {
+          return w.terminate().then(function () { return textos; },
+                                    function () { return textos; });
+        }
+        var f = fuentes[k++];
+        if (avisar) avisar('leyendo la imagen ' + k + ' de ' + fuentes.length);
+        return w.recognize(f).then(function (r) {
+          textos.push((r && r.data && r.data.text) || '');
+          return una();
+        });
+      }
+      return una();
+    });
+  });
+}
+
+function lpLeerImagen(prov, f, cfg, diag) {
+  var t0 = Date.now();
+  return lpOcrDeImagenes([f], function (t) { lpCargando(true, t); })
+    .then(function (textos) {
+      var lineas = textos.join('\n').split('\n');
+      var leido = lpLeerLineas(lineas, cfg);
+      var r = lpArmarLectura(prov, f.name, leido, Date.now() - t0, cfg, diag === true);
+      return r;
+    });
+}
+
 /* ---- la regla de costeo del laboratorio, y la respuesta ----
    Es la MISMA que arma la Edge Function, con los mismos textos, para que la
    pantalla diga lo mismo venga la lista en PDF o en Excel. El Excel la sigue
@@ -554,6 +757,26 @@ function lpArmarLectura(prov, nombre, leido, ms, cfg, diag) {
   var factor = (prov.factor === null || prov.factor === undefined) ? 1 : Number(prov.factor);
   var moneda = String(prov.moneda || 'ARS').toUpperCase();
   var avisos = [];
+
+  /* UN PRECIO LEIDO POR OCR SALE DECLARADO, ARRIBA DE TODO.      10/12/2026
+     Hoy DISSAN abrio un archivo con precios que yo habia calculado y lo primero
+     que vieron fue que no eran los del PDF. Un numero que puede venir de una
+     letra mal reconocida no se entrega en silencio: el que lo sube tiene que
+     saber que esto se controla renglon por renglon antes de subirlo a Tango. */
+  if (leido && leido.ocr) {
+    var nl = (leido.filas || []).length, nd = (leido.descartes || []).length;
+    avisos.push('ESTA LISTA VINO COMO IMAGEN y los precios los leyo un OCR en el ' +
+                'navegador, no salen de un archivo con texto. CONTROLAR RENGLON POR ' +
+                'RENGLON abajo, en «Renglon por renglon, como salio del archivo», ' +
+                'antes de subirlo a Tango: un digito mal reconocido se lee como un ' +
+                'precio. De la imagen salieron ' + nl + ' renglones y quedaron ' + nd +
+                ' lineas afuera. MEDIDO el 10/12 sobre dos listas de verdad: en la de ' +
+                'COLOPLAST el OCR acerto los 251 precios de los 251 renglones, y en la ' +
+                'de GAVAMAX —que tiene el codigo y el precio adentro de celdas ' +
+                'sombreadas— leyo mal el codigo y el precio en casi todos. O sea que ' +
+                'depende de como este armada la lista. Si se puede, pedirla en Excel o ' +
+                'PDF con texto, que se leen exactos.');
+  }
 
   if (prov.tipo_regla === 'pendiente') {
     avisos.push('La regla de costeo de ' + prov.proveedor + ' esta PENDIENTE de definir: ' +
@@ -639,6 +862,23 @@ var LP_IMAGEN = /\.(jpe?g|png|gif|bmp|webp|tiff?|heic)$/i;
 function lpLeer(prov, f, diag) {
   var nombre = f.name;
   var esPdf = /\.pdf$/i.test(nombre) && !LP_IMAGEN.test(nombre);
+
+  /* LA LISTA QUE LLEGA COMO IMAGEN SE LEE, NO SE RECHAZA.         10/12/2026
+     Pedido de DISSAN: «TAMBIEN AGREGA SI MANDAN PNG, IMAGENES, ETC.. QUE SEA
+     PARA CUALQUIER ARCHIVO». Antes caia al camino de la Edge Function y volvia
+     rechazada. Se lee con OCR en el navegador, gratis, y SALE DECLARADO. */
+  if (LP_IMAGEN.test(nombre)) {
+    var cfgI = (prov.lectura && prov.lectura.pdf)
+      ? Object.assign({ tipo: 'pdf' }, prov.lectura.pdf)
+      : (prov.lectura && prov.lectura.tipo === 'pdf') ? prov.lectura
+      : { tipo: 'pdf', fmt: 'ar', precio: { modo: 'moneda', ocurrencia: 1 } };
+    return lpLeerImagen(prov, f, cfgI, diag).catch(function (e) {
+      return { ok: false, filas: [], proveedor: prov.proveedor, archivo: nombre,
+               avisos: ['La lista vino como imagen y no se pudo leer: ' + e.message +
+                        '. Si se puede, pedirla en Excel o PDF, que se leen exactos.'] };
+    });
+  }
+
   if (!esPdf) {
     return f.arrayBuffer().then(function (buf) {
       return LP_FN('listas', {
