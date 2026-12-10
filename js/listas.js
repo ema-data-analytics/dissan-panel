@@ -589,8 +589,13 @@ function lpArmarLectura(prov, nombre, leido, ms, cfg, diag) {
          va en null, y el armado lo declara en vez de inventarlo. */
       precio_caja: (f.precio_caja === null || f.precio_caja === undefined)
         ? null : f.precio_caja,
+      /* DOS DECIMALES, NO CUATRO.                             10/12/2026
+         Un precio tiene dos decimales. Con cuatro, Excel lo muestra
+         «4.867,0100» y DISSAN lo lee como otro numero — ademas de que la
+         pantalla mostraba 2 y el archivo llevaba 4, o sea que no decian lo
+         mismo. El armado de la base ya redondea a 2; esto es el otro lado. */
       costo_calculado: (f.precio === null || f.precio === undefined)
-        ? null : Math.round(f.precio * factor * 10000) / 10000
+        ? null : Math.round(f.precio * factor * 100) / 100
     };
   });
 
@@ -1225,7 +1230,11 @@ function lpPintar() {
    Acá el tipo de cada columna se declara, no se adivina. */
 var LP_TIPOS = ['texto', 'texto', 'texto', 'texto', 'texto', 'texto', 'texto', 'texto',
                 'num',   'num',   'texto', 'texto'];
-var LP_FORMATOS = [null, null, null, null, null, null, null, null, 'num4', 'ent', null, null];
+/* LA COLUMNA PRECIO VA CON DOS DECIMALES, NO CUATRO.          10/12/2026
+   Estaba en 'num4' y Excel mostraba «4.867,0100». Un precio tiene dos
+   decimales, la pantalla muestra dos, y el archivo tiene que decir lo
+   mismo que la pantalla. DISSAN abrio el archivo y leyo otro numero. */
+var LP_FORMATOS = [null, null, null, null, null, null, null, null, 'num', 'ent', null, null];
 var LP_ANCHOS = [14, 34, 30, 14, 10, 22, 10, 10, 14, 8, 18, 18];
 
 function lpBajarTango() {
