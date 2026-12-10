@@ -93,6 +93,12 @@ function aNumero(txt) {
     if (lista) CASOS.forEach(c => {
       const x = lista.find(p => String(p.proveedor || '').toUpperCase().includes(c.nombre.toUpperCase()));
       c.lleva_u = !!(x && x.sinonimo_u);
+      /* Y EL FACTOR TAMBIEN SALE DE LA BASE, NO DE UN NUMERO QUE YO TIPEE.
+         Si lo pasara por variable de entorno y alguien le pusiera un descuento
+         a la lista, el control compararia contra MI numero y no gritaria —
+         justo el dia que hay que gritar. El 10/12 DISSAN encontro un 28% y un
+         20% de descuento que habia puesto yo solo. */
+      if (x && x.factor !== null && x.factor !== undefined) c.factor = Number(x.factor);
     });
     else CASOS.forEach(c => { c.lleva_u = null; });
   }
@@ -106,7 +112,7 @@ function aNumero(txt) {
   const nav = await chromium.launch();
   const ctx = await nav.newContext({ viewport: { width: 1440, height: 1000 }, acceptDownloads: true });
   const pg = await ctx.newPage();
-  const fallas = [], midio = [];
+  const fallas = [], midio = [], plantado = [];
 
   await pg.goto(URL, { waitUntil: 'networkidle', timeout: 60000 });
   if (await pg.$('#l-pass')) {
@@ -214,6 +220,50 @@ print(json.dumps({'encabezado': enc, 'filas': filas}))
     }
     const arch = JSON.parse(py.stdout);
 
+    /* ====== EL ARNES, SOBRE LOS RENGLONES YA LEIDOS DEL EXCEL ======
+       Una puerta que deja de gritar puede estar arreglada o ciega, y las dos se
+       ven iguales desde afuera. Aca el precio lo pone una funcion de la BASE,
+       asi que el defecto no se puede plantar sirviendo otro archivo con
+       pg.route: se planta sobre los renglones ya leidos del .xlsx, que es
+       justo la entrada del control de la regla.
+       Y SI NO ENCUENTRA DONDE PLANTARLO, REVIENTA: un arnes que no planta nada
+       da verde sin haber probado (14/11). */
+    if (process.env.CONTROL_PLANTAR) {
+      const pl = process.env.CONTROL_PLANTAR;
+      /* NO SE EXIGE PLANTAR EN CADA PROVEEDOR, SINO EN LA CORRIDA.
+         Mi primera version reventaba al llegar a GAVAMAX, que NO tiene pares
+         X / XU — y no tenerlos es lo correcto, porque la U es solo de
+         COLOPLAST. Un arnes que exige el defecto donde no puede existir no
+         prueba que la puerta funcione: prueba que el arnes esta mal puesto
+         (16/11). La exigencia de haber plantado algo vive al final, una sola
+         vez para toda la corrida. */
+      const conU = Object.keys(arch.filas).filter(k => /U$/.test(k) && (k.slice(0, -1) in arch.filas));
+      if (pl === 'precio_por_unidad' && !conU.length) {
+        midio.push(pl + ': ' + caso.nombre + ' no tiene pares X / XU, no habia donde plantarlo');
+      } else if (pl === 'sin_renglon_u' && !conU.length) {
+        midio.push(pl + ': ' + caso.nombre + ' no tiene pares X / XU, no habia donde plantarlo');
+      } else if (pl === 'precio_por_unidad') {
+        /* EL DEFECTO DE ESTA MAÑANA, TAL CUAL SALIO PUBLICADO: el renglon de la
+           caja llevando el precio de la UNIDAD. 12037 mandaba 6.759,73 donde el
+           PDF publica 202.791,71. */
+        for (const u of conU) arch.filas[u.slice(0, -1)] = arch.filas[u];
+        plantado.push(pl + ': ' + conU.length + ' renglon(es) de caja con el precio de la unidad');
+      } else if (pl === 'sin_renglon_u') {
+        /* Y EL DEFECTO DEL 08/12: el hermano por unidad que no sale. */
+        for (const u of conU) delete arch.filas[u];
+        plantado.push(pl + ': ' + conU.length + ' renglon(es) con U sacados del archivo');
+      } else if (pl === 'con_descuento') {
+        /* Y EL DE SIEMPRE: un factor mio en el medio. */
+        for (const k of Object.keys(arch.filas)) {
+          const v = aNumero(arch.filas[k]);
+          if (v !== null) arch.filas[k] = Math.round(v * 0.72 * 100) / 100;
+        }
+        plantado.push(pl + ': los ' + Object.keys(arch.filas).length + ' precios con un 28% de descuento');
+      } else {
+        throw new Error('arnes desconocido: ' + pl);
+      }
+    }
+
     /* ---- EXACTAMENTE LOS MISMOS, NI MAS NI MENOS ---- */
     const cp = Object.keys(enPantalla.filas), ca = Object.keys(arch.filas);
     const soloPantalla = cp.filter(k => !(k in arch.filas));
@@ -228,13 +278,18 @@ print(json.dumps({'encabezado': enc, 'filas': filas}))
     }
 
     /* ====== LA REGLA DE DISSAN, ESCRITA CON SUS PALABRAS ======
-       Textual, 08/12: «EL QUE DICE UNIDAD 1, VA ESE MISMO PRECIO, Y LO QUE ES
-       POR CAJA, SE LE PONE EL U AL FINAL». Y 10/12: «si la caja es de 1 unidad
-       va ese precio, si la caja tiene unidades va EL PRECIO DE LA UNIDAD, y
-       puesto al final la letra U».
+       Textual, 10/12, la version COMPLETA y la que rige: «NO TENES QUE PONER
+       NINGUN DESCUENTO, NADA, SUBIR EN EL EXCEL EL PRECIO DEL PDF, O DEL EXCEL
+       QUE TE MANDAN PARA CREAR EL ARCHIVO, NADA MAS», «no traigas ningun precio
+       de Tango», y «Tiene q poner los dos precios el 12037 con el precio por
+       caja $202791.71 Y crear el 12037U por Unidad con el precio $6759.73».
+       O sea: dos renglones donde la lista publica los dos precios, uno donde
+       publica uno, el precio TAL CUAL del documento del proveedor, y ni un
+       descuento ni una multiplicacion mia en el medio.
        Se mide contra el PDF del proveedor extraido APARTE con pdfplumber, que
        es una fuente independiente de mi lector. Si yo invento otra regla —como
-       la del 15/11, que mandaba el precio de la CAJA— esto falla y no sale. */
+       la del 15/11, que multiplicaba por las unidades, o la de esta mañana, que
+       mandaba el unitario con la U pegada— esto falla y no sale. */
     if (caso.control && fs.existsSync(caso.control)) {
       /* EL SINONIMO DEL ARCHIVO VIAJA SIN ESPACIOS (pedido de DISSAN del 14/11:
          «a los codigos que tienen espacio y empiezan con AD y CA, quitarles el
@@ -246,43 +301,98 @@ print(json.dumps({'encabezado': enc, 'filas': filas}))
       const sinEsp = x => String(x).replace(/\s/g, '').trim();
       const pdf = {};
       for (const r of JSON.parse(fs.readFileSync(caso.control, 'utf8'))) pdf[sinEsp(r.cod)] = r;
-      const malPrecio = [], malU = [], sobraU = [], sinPdf = [];
+      /* QUIEN LLEVA DOS RENGLONES LO DICE EL MAESTRO DE TANGO, NO LA FUNCION
+         QUE ARMA EL ARCHIVO.                                      10/12/2026
+         Pedido de DISSAN, textual: «Tiene q poner los dos precios el 12037 con
+         el precio por caja $202791.71 Y crear el 12037U por Unidad con el
+         precio $6759.73».
+         El par existe cuando el maestro tiene cargados los DOS articulos
+         (12037 "Protective 12037 Seal x30" y 12037U "Protective 12037 Seal").
+         Se le pregunta a la base con api_listas_gemelos_u_v1, que no devuelve
+         ningun precio y no toca el armado: si este control se lo preguntara a
+         la funcion que arma el archivo, se estaria midiendo a si mismo (16/11).
+         Y NO se filtra por una palabra de la descripcion: el 12037 que mando
+         DISSAN es "Protective", no "Brava", asi que cortar por "Brava" habria
+         dejado afuera justo su ejemplo. */
+      let gemelo = {}, porqueNoGemelo = '';
+      try {
+        const g = await sesion.rpc('api_listas_gemelos_u_v1', { p_codigos: Object.keys(pdf) });
+        if (g && g.ok && Array.isArray(g.datos))
+          for (const r of g.datos) gemelo[sinEsp(r.codigo)] = !!r.tiene_gemelo;
+        else { gemelo = null; porqueNoGemelo = (g && g.porque) || 'contesto algo que no es una lista'; }
+      } catch (e) { gemelo = null; porqueNoGemelo = e.message; }
+      if (gemelo === null)
+        midio.push(caso.nombre + ': NO SE PUDO PREGUNTAR AL MAESTRO cuales codigos tienen '
+          + 'hermano con U, asi que EL CONTROL DE LOS DOS RENGLONES NO SE EJERCITO. '
+          + 'No es un pase. Motivo: ' + porqueNoGemelo);
+
+      /* LAS CUATRO CONDICIONES DEL PAR, EN UNA SOLA FUNCION, porque se usan en
+         dos lugares (el precio de cada renglon y el renglon que falta) y dos
+         copias de la misma cosa se separan con el tiempo (30/10). */
+      const esPar = (base, p) => {
+        const uc = Number(p.unidades_caja) || 1;
+        const pc = (p.precio_caja === null || p.precio_caja === undefined) ? null : Number(p.precio_caja);
+        return !!caso.lleva_u && !!gemelo && gemelo[base] === true
+               && uc > 1 && pc !== null && pc > 0;
+      };
+      const malPrecio = [], faltaU = [], sobraU = [], sinPdf = [];
       for (const [sin, val] of Object.entries(arch.filas)) {
         const conU = /U$/.test(sin);
         const base = sinEsp(conU ? sin.slice(0, -1) : sin);
         const p = pdf[base];
         if (!p) { sinPdf.push(sin); continue; }
-        const uc = Number(p.unidades_caja) || 1;
-        const esperado = Math.round(Number(p.precio_unidad) * caso.factor * 100) / 100;
+        /* EL RENGLON DE LA CAJA LLEVA EL PRECIO DE LA CAJA QUE PUBLICA EL PDF
+           y el terminado en U el de la unidad que PUBLICA el PDF. Los dos
+           LEIDOS: ninguno se calcula y NINGUNO sale de Tango. Si falta
+           cualquiera de las cuatro condiciones del par, va UN renglon con el
+           precio de la unidad — un precio de caja no se inventa nunca, que es
+           exactamente la cagada del 15/11. */
+        const par = esPar(base, p);
+        const esperado = Math.round(
+          Number(par && !conU ? p.precio_caja : p.precio_unidad) * caso.factor * 100) / 100;
+        const cual = (par && !conU) ? 'por caja' : 'por unidad';
         const dado = aNumero(val);
         if (dado === null || Math.abs(dado - esperado) > 0.005)
           malPrecio.push(sin + ': el archivo manda ' + dado + ' y el PDF publica '
-            + p.precio_unidad + ' por unidad (x' + caso.factor + ' = ' + esperado + ')');
+            + esperado + ' ' + cual + ' (x' + caso.factor + ')');
         /* LA U SE EXIGE SOLO DONDE EL PROVEEDOR LA TIENE DECLARADA.
-           Dicho por DISSAN el 10/12: «LA U ES SOLO PARA COLOPLAST». El dato
+           Dicho por DISSAN tres veces el 10/12: «LA U ES OLO PARA COLOPLAST,
+           PARAAAA», «si eso solo para coloplast», «sol oa coloplast». El dato
            sale de cotiza.lista_proveedor.sinonimo_u, leido de la base en esta
            misma corrida — NO de una lista escrita aca, que es como mi propio
            control empezo a gritarle a GAVAMAX 18 renglones que estaban bien. */
-        if (caso.lleva_u) {
-          if (uc > 1 && !conU) malU.push(sin + ' (caja de ' + uc + ')');
-          if (uc === 1 && conU) sobraU.push(sin + ' (caja de 1)');
-        } else if (conU) {
+        if (!caso.lleva_u && conU)
           sobraU.push(sin + ' (este proveedor NO lleva U y salio con U)');
+        if (caso.lleva_u && conU && gemelo && gemelo[base] !== true)
+          sobraU.push(sin + ' (el maestro de Tango no tiene ese hermano con U)');
+      }
+      /* Y LOS DOS RENGLONES TIENEN QUE ESTAR LOS DOS. Un control que solo mira
+         el precio de los renglones que SALIERON no puede ver el que falta: es
+         el defecto del 14/11 con la fila de totales, que dio 0 fallas sin
+         haber mirado ninguna. */
+      if (caso.lleva_u && gemelo) {
+        for (const [base, p] of Object.entries(pdf)) {
+          if (!esPar(base, p)) continue;
+          if (!(base in arch.filas)) continue;   // el de la caja no entro: ya lo dice otra falla
+          if (!((base + 'U') in arch.filas))
+            faltaU.push(base + ' (caja de ' + (Number(p.unidades_caja) || 1) + ')');
         }
       }
       midio.push(caso.nombre + ': la regla medida sobre ' + Object.keys(arch.filas).length
-        + ' renglones del archivo contra el PDF');
+        + ' renglones del archivo contra el PDF'
+        + (gemelo ? ', y el maestro tiene de a dos ' + Object.values(gemelo).filter(Boolean).length
+                    + ' de los ' + Object.keys(pdf).length + ' codigos de la lista' : ''));
       if (sinPdf.length)
         fallas.push(caso.nombre + ' · ' + sinPdf.length + ' codigo(s) del archivo NO estan en el PDF: '
           + sinPdf.slice(0, 8).join(', '));
       if (malPrecio.length)
-        fallas.push(caso.nombre + ' · ' + malPrecio.length + ' PRECIO(S) QUE NO SON EL DE LA UNIDAD DEL PDF: '
+        fallas.push(caso.nombre + ' · ' + malPrecio.length + ' PRECIO(S) QUE NO SON EL QUE PUBLICA EL PDF: '
           + malPrecio.slice(0, 8).join(' | '));
-      if (malU.length)
-        fallas.push(caso.nombre + ' · ' + malU.length + ' renglon(es) de caja con varias unidades SIN la U al final: '
-          + malU.slice(0, 8).join(', '));
+      if (faltaU.length)
+        fallas.push(caso.nombre + ' · ' + faltaU.length + ' codigo(s) que Tango tiene de a dos y al archivo le FALTA el renglon con U: '
+          + faltaU.slice(0, 8).join(', '));
       if (sobraU.length)
-        fallas.push(caso.nombre + ' · ' + sobraU.length + ' renglon(es) de caja de 1 CON la U de mas: '
+        fallas.push(caso.nombre + ' · ' + sobraU.length + ' renglon(es) con la U de mas: '
           + sobraU.slice(0, 8).join(', '));
     } else {
       midio.push(caso.nombre + ': NO SE MIDIO LA REGLA — falta el PDF extraido aparte. '
@@ -309,6 +419,29 @@ print(json.dumps({'encabezado': enc, 'filas': filas}))
   midio.forEach(m => console.log('  midio: ' + m));
   console.log('  los archivos quedan en ' + BAJADAS);
   console.log('');
+  /* ====== EL ARNES SE CALIFICA AL REVES, Y POR LA CLASE DE FALLA ======
+     No alcanza con que grite: tiene que gritar POR EL DEFECTO QUE SE PLANTO.
+     Si pasara por otro motivo estaria dando verde de casualidad (15/11). */
+  if (process.env.CONTROL_PLANTAR) {
+    const pl = process.env.CONTROL_PLANTAR;
+    const exige = { precio_por_unidad: 'PRECIO(S) QUE NO SON EL QUE PUBLICA EL PDF',
+                    con_descuento:     'PRECIO(S) QUE NO SON EL QUE PUBLICA EL PDF',
+                    sin_renglon_u:     'le FALTA el renglon con U' }[pl];
+    console.log('ARNES «' + pl + '»');
+    plantado.forEach(p => console.log('  planto: ' + p));
+    fallas.forEach(f => console.log('  grito: ' + f));
+    if (!plantado.length) {
+      console.log('  NO PLANTO NADA: el arnes no probo nada.');
+      process.exit(1);
+    }
+    if (!fallas.some(f => f.includes(exige))) {
+      console.log('  NO LA AGARRO con su clase de falla («' + exige + '»): LA PUERTA ESTA CIEGA.');
+      process.exit(1);
+    }
+    console.log('  LA AGARRO, y por su propia clase de falla.');
+    process.exit(0);
+  }
+
   if (fallas.length) {
     console.log('EL EXCEL CONTRA LA PANTALLA: ' + fallas.length + ' falla(s)');
     fallas.forEach(f => console.log('  - ' + f));
