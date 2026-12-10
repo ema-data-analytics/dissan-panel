@@ -161,6 +161,27 @@ function lpDef(v, d) { return (v === null || v === undefined || v === '') ? d : 
 function lpANumero(s, fmt) {
   var t = String(s).trim();
   if (!t) return null;
+
+  /* UN SOLO SEPARADOR Y NO EXACTAMENTE 3 DIGITOS A LA DERECHA ES UN DECIMAL EN
+     LOS DOS IDIOMAS.                                           10/12/2026
+     La regla ya estaba escrita el 05/11 —«con 1, 2, 4 o mas digitos a la
+     derecha del separador es decimal en los dos idiomas; con exactamente 3 es
+     ambiguo de verdad»— y el lector no la aplicaba: con fmt castellano sacaba
+     TODOS los puntos, asi que «0.25» se volvia «025» = 25.
+     MEDIDO el 10/12 en GAVAMAX: el PDF publica 0.25 para CAL3VPO, el panel leia
+     25 y el archivo mandaba $20. Tango ya tiene 0,25 cargado para ese articulo
+     (GAVA0077), asi que el que leia mal era el panel.
+     «1.538,96» no entra por aca: trae los dos separadores y manda el idioma de
+     la columna. «1.538» tampoco: tres digitos, sigue siendo ambiguo. */
+  var sep = (t.match(/[.,]/g) || []).length;
+  if (sep === 1) {
+    var m = t.match(/^[^0-9-]*(-?\d+)[.,](\d+)[^0-9]*$/);
+    if (m && m[2].length !== 3) {
+      var v0 = Number(m[1] + '.' + m[2]);
+      return isFinite(v0) ? v0 : null;
+    }
+  }
+
   t = fmt === 'us' ? t.replace(/,/g, '') : t.replace(/\./g, '').replace(/,/g, '.');
   var v = Number(t);
   return isFinite(v) ? v : null;
