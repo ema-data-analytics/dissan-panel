@@ -86,6 +86,16 @@ function aNumero(txt) {
     process.exit(1);
   }
   const ses = await sesion.entrar();
+  if (ses && ses.ok) {
+    /* Quien lleva U lo dice la base, no yo. */
+    const r = await sesion.rpc('api_listas_proveedores_v1', {});
+    const lista = (r && r.ok && Array.isArray(r.datos)) ? r.datos : null;
+    if (lista) CASOS.forEach(c => {
+      const x = lista.find(p => String(p.proveedor || '').toUpperCase().includes(c.nombre.toUpperCase()));
+      c.lleva_u = !!(x && x.sinonimo_u);
+    });
+    else CASOS.forEach(c => { c.lleva_u = null; });
+  }
   if (!ses || !ses.ok) {
     console.log('EL EXCEL CONTRA LA PANTALLA: NO MEDIDO — ' + ((ses && ses.porque) || 'sin sesion'));
     process.exit(1);
@@ -248,8 +258,17 @@ print(json.dumps({'encabezado': enc, 'filas': filas}))
         if (dado === null || Math.abs(dado - esperado) > 0.005)
           malPrecio.push(sin + ': el archivo manda ' + dado + ' y el PDF publica '
             + p.precio_unidad + ' por unidad (x' + caso.factor + ' = ' + esperado + ')');
-        if (uc > 1 && !conU) malU.push(sin + ' (caja de ' + uc + ')');
-        if (uc === 1 && conU) sobraU.push(sin + ' (caja de 1)');
+        /* LA U SE EXIGE SOLO DONDE EL PROVEEDOR LA TIENE DECLARADA.
+           Dicho por DISSAN el 10/12: «LA U ES SOLO PARA COLOPLAST». El dato
+           sale de cotiza.lista_proveedor.sinonimo_u, leido de la base en esta
+           misma corrida — NO de una lista escrita aca, que es como mi propio
+           control empezo a gritarle a GAVAMAX 18 renglones que estaban bien. */
+        if (caso.lleva_u) {
+          if (uc > 1 && !conU) malU.push(sin + ' (caja de ' + uc + ')');
+          if (uc === 1 && conU) sobraU.push(sin + ' (caja de 1)');
+        } else if (conU) {
+          sobraU.push(sin + ' (este proveedor NO lleva U y salio con U)');
+        }
       }
       midio.push(caso.nombre + ': la regla medida sobre ' + Object.keys(arch.filas).length
         + ' renglones del archivo contra el PDF');
