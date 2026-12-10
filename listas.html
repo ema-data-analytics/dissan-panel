@@ -65,9 +65,12 @@
       <div id="contenido">
 <div class="lp" id="lpRaiz">
   <div class="lp-cab">
-    <p>Se sube el PDF o el Excel que mandó el laboratorio, se elige el proveedor, y baja el
+    <p>Se sube el PDF, el Excel o una imagen (PNG, JPG) de la lista que mandó el laboratorio, se
+    elige el proveedor, y baja el
     <b>.xlsx armado para importar en Tango</b>: CUIT en A1, los títulos en la fila 2 y los datos
-    desde la fila 3, con las 12 columnas de la planilla de precios de compra.</p>
+    desde la fila 3, con las 12 columnas de la planilla de precios de compra.
+    <b>Si viene como imagen el precio lo lee un OCR</b> y hay que controlarlo renglón por renglón
+    antes de subirlo: la pantalla lo avisa arriba de todo.</p>
   </div>
 
   <div class="lp-form">
@@ -83,11 +86,18 @@
            error aparecia despues de subirlo. Lo encontro control/rotulo.js
            el 01/11, no yo. Si algun dia el motor aprende otro formato, se
            agrega en los dos lados o el control corta. -->
-      <!-- CUALQUIER ARCHIVO. Pedido de DISSAN el 10/12/2026: «TAMBIEN AGREGA SI
-           MANDAN PNG, IMAGENES, ETC.. QUE SEA PARA CUALQUIER ARCHIVO». El PDF
-           y la imagen se leen en el navegador, el Excel en la Edge Function. -->
+      <!-- LAS IMAGENES. Pedido de DISSAN el 10/12/2026: «TAMBIEN AGREGA SI
+           MANDAN PNG, IMAGENES, ETC.. QUE SEA PARA CUALQUIER ARCHIVO». Se leen
+           con OCR en el navegador (lpLeerImagen), gratis.
+           Y PUSE .csv .xls .xlsm DE PASO, QUE EL MOTOR NO LEE, con el aviso de
+           arriba escrito tres renglones mas arriba. La puerta de los rotulos
+           corto el push y tenia razon: el usuario podia elegir un archivo que
+           la funcion no sabe abrir y el error aparecia DESPUES de subirlo. Es
+           el mismo defecto que el control me habia encontrado el 01/11, en el
+           mismo campo. El accept dice EXACTAMENTE lo que se sabe leer: PDF y
+           .xlsx en el motor, y las imagenes en el navegador. -->
       <input id="lpArch" class="lp-file" type="file"
-             accept=".pdf,.xlsx,.xlsm,.xls,.csv,.png,.jpg,.jpeg,.gif,.bmp,.webp,.tif,.tiff,image/*">
+             accept=".pdf,.xlsx,.png,.jpg,.jpeg,.gif,.bmp,.webp,.tif,.tiff">
     </div>
     <div class="lp-campo">
       <!-- LA VIGENCIA LA PONE EL QUE SUBE LA LISTA.              15/11/2026
