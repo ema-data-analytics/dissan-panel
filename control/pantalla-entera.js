@@ -127,7 +127,7 @@ const contador = pg => pg.evaluate(() =>
   pg.on('console', m => { if (m.type() === 'error') errConsola.push(m.text().slice(0, 160)); });
   pg.on('pageerror', e => errConsola.push('EXCEPCION: ' + String(e.message).slice(0, 160)));
 
-  const filas = [], fallas = [], mudas = [], sinBoton = [];
+  const filas = [], fallas = [], mudas = [], sinBoton = [], recorte = [];
 
   /* ---------- 1. entrar por el login de verdad ---------- */
   await pg.goto(PANEL + 'index.html?c=' + Date.now(), { waitUntil: 'domcontentloaded' });
@@ -160,8 +160,16 @@ const contador = pg => pg.evaluate(() =>
 
     /* la carga que la pantalla dispara SOLA al abrirse. El 20/11 marque la
        huella antes de que esta terminara y lei el rango por defecto creyendo
-       que era 2026. Primero se la deja terminar. */
-    await esperarCarga(pg, -1, 30000);
+       que era 2026. Primero se la deja terminar.
+
+       VA 0 Y NO -1, Y ESTE FUE EL DEFECTO DE ESTA PUERTA EL DIA QUE NACIO.
+       Con -1 la espera se cumplia AL INSTANTE —en una pagina recien abierta
+       enVuelo vale 0 y terminadas vale 0, que ya es mayor que -1— asi que el
+       control relevaba la pantalla ANTES de que cargara nada y las 19 dieron
+       «0 textos». Pedir >= 1 es pedir que UNA llamada haya terminado de
+       verdad. Lo canto la propia puerta declarando «0 fallas sobre 0 de 19
+       pantallas»: no midio nada y lo dijo, en vez de pasar en verde. */
+    await esperarCarga(pg, 0, 30000);
 
     /* si no pinto nada, se aprieta el boton que pide los datos, como el */
     let apretado = null;
@@ -188,7 +196,22 @@ const contador = pg => pg.evaluate(() =>
 
     /* ---------- 3. la foto, que es la unica que muestra lo que el ve ------ */
     const foto = path.join(FOTOS, html.replace(/\.html$/, '') + '.png');
-    await pg.screenshot({ path: foto, fullPage: true });
+    /* UN CONTROL QUE SE MUERE NO ES UN CONTROL QUE DETECTA (13/11).
+       La primera corrida de verdad se mato en ventas-detalle.html: la pagina
+       entera es mas alta de lo que el navegador puede capturar y
+       `Page.captureScreenshot` revienta, asi que las pantallas que venian
+       despues NO SE MIRARON y el control termino con una excepcion en vez de
+       un resultado. Si la foto entera no sale, se saca la de la ventana y se
+       DECLARA; nunca se pierde la corrida por una foto. */
+    let foto_entera = true;
+    try {
+      await pg.screenshot({ path: foto, fullPage: true });
+    } catch (e) {
+      foto_entera = false;
+      try { await pg.screenshot({ path: foto }); }
+      catch (e2) { fs.writeFileSync(foto, ''); }
+    }
+    if (!foto_entera) recorte.push(html + ' (la pagina no entra en una foto: se guardo solo la ventana)');
     const huella = crypto.createHash('sha256').update(fs.readFileSync(foto)).digest('hex');
 
     const defectos = [];
@@ -245,6 +268,7 @@ const contador = pg => pg.evaluate(() =>
     mudas.forEach(m => console.log('      ' + m));
   }
   if (sinBoton.length) sinBoton.forEach(m => console.log('  · ' + m));
+  if (recorte.length) recorte.forEach(m => console.log('  · ' + m));
 
   console.log('');
   if (fallas.length) {
