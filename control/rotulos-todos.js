@@ -34,6 +34,7 @@
    ========================================================================= */
 const { chromium } = require('playwright');
 const http=require('http'), fs=require('fs'), path=require('path');
+const { mirarVista } = require('./mirar-vista.js');
 const RAIZ=path.join(__dirname,'..');
 const JUGUETE=path.join(__dirname,'supabase-de-juguete.js');
 const PUERTO=8141;
@@ -114,40 +115,14 @@ const esperar=async(pg,ms)=>{const t0=Date.now();for(;;){
   const PANTALLAS = fs.readdirSync(RAIZ).filter(f=>f.endsWith('.html')).sort();
   const fallas=[]; let vistos=0, vistas=0; const mudas=[], recorrido=[];
 
-  /* lo que se mide de UNA vista: cortados por CSS, basura pintada y scroll
-     de costado. Es lo unico mecanico; lo que no se puede medir desde la
-     pantalla esta declarado arriba. */
-  const mirar = () => pg.evaluate(()=>{
-    const out={cortados:[],basura:[],n:0};
-    const vis=e=>{const r=e.getBoundingClientRect();
-      return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden';};
-    document.querySelectorAll('#contenido *').forEach(e=>{
-      if(e.children.length) return; if(!vis(e)) return;
-      const t=(e.textContent||'').trim(); if(!t) return;
-      out.n++;
-      /* EL ANCHO DE VERDAD DEL TEXTO LO DA UN `Range`, NO `scrollWidth`.
-         Mi primera version comparaba `scrollWidth > clientWidth + 1`, y ese
-         `+1` lo tipee yo: en la pantalla PUBLICADA «BUENOS AIRES» daba
-         caja 86 contra scrollWidth 87 y la puerta decia «no corta», mientras
-         el ojo leia «BUENOS AIR…». Con el rango da 87,4 y corta. Medido en
-         las dos direcciones sobre los 7 chips vivos: agarra BUENOS AIRES y
-         CAPITAL FEDERAL, y NO agarra SAN JUAN (61,3 en una caja de 61), que
-         se lee entero. El 0,5 que queda es el redondeo de pintura del
-         navegador, no un criterio mio. */
-      const rg=document.createRange(); rg.selectNodeContents(e);
-      const real=rg.getBoundingClientRect().width;
-      if(real > e.clientWidth + 0.5 && getComputedStyle(e).overflow!=='visible')
-        out.cortados.push(t.substring(0,48)+'  [caja '+e.clientWidth+
-                          ' texto '+(Math.round(real*10)/10)+']');
-      /* SIN la bandera `i` y con limite de palabra, porque asi los escribe
-         JavaScript y porque con `i` esto grito 2 veces en su primera corrida
-         sobre las 19 pantallas: «ganancia» lleva «nan» adentro, y marcaba
-         «ganancia bruta» y «ganancia / facturado» del Tablero y del index.
-         Un control que grita por una palabra castellana se apaga solo. */
-      if(/\bundefined\b|\bNaN\b|\[object |\bnull\b/.test(t)) out.basura.push(t.substring(0,60));
-    });
-    out.anchoP=document.documentElement.scrollWidth; out.anchoV=window.innerWidth;
-    return out;});
+  /* LO QUE SE MIDE DE UNA VISTA VIVE EN UNA SOLA COPIA.        10/12/2026
+     Estaba escrito aca adentro. Hoy lo necesita tambien
+     control/pantalla-entera.js, que entra al panel PUBLICADO con la sesion
+     de verdad, y dos copias de la misma cosa se separan con el tiempo
+     (30/10 con `listas`, 13/11 con el escaner de claves). Playwright
+     serializa la funcion sola, asi que los dos controles corren
+     LITERALMENTE el mismo codigo en el navegador. */
+  const mirar = () => pg.evaluate(mirarVista);
 
   const anotar=(donde,v)=>{
     vistos+=v.n;

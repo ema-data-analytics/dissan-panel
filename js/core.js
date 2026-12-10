@@ -117,11 +117,40 @@ function anotarLenta(fn, ms) {
   }, 2000);
 }
 
+/* EL PANEL DICE CUANDO TERMINO DE CARGAR.                    10/12/2026
+   ========================================================================
+   POR QUE EXISTE. Tres veces lei un repintado VIEJO y publique el par de
+   numeros equivocado: el 19/11 a la mañana (espere a que APARECIERA el
+   rotulo «VENTA NETA», que ya estaba del rango anterior, y a los 705 ms me
+   devolvio los numeros de 2024-a-hoy como si fueran de 2026), el 19/11 a la
+   noche (espere a que cambiara OTRO elemento) y el 20/11 (marque la huella
+   ANTES de que terminara la carga que la pantalla dispara sola al abrirse, y
+   lei $14.045.541.520,62 creyendo que era 2026).
+   Las tres veces el defecto fue el mismo: mi espera adivinaba. Un control no
+   puede saber si una llamada termino mirando la pantalla — eso lo tiene que
+   DECIR el panel.
+     enVuelo    cuantas llamadas hay abiertas ahora mismo.
+     terminadas cuantas terminaron desde que se abrio la pagina; SOLO sube, y
+                sube tambien cuando la llamada falla.
+   La espera correcta es: anotar `terminadas`, apretar, y esperar a que
+   `enVuelo === 0` Y `terminadas` haya subido. No a que aparezca un texto.
+   No cuesta nada y no cambia una coma de lo que ve el usuario. */
+window.PANEL_CARGA = { enVuelo: 0, terminadas: 0 };
+
 /* El reloj es parte del control, no un adorno: la comparación contra Apps
    Script se hace con este número. */
 async function rpc(fn, args = {}) {
   const t0 = performance.now();
-  const { data, error } = await sb.rpc(fn, args);
+  window.PANEL_CARGA.enVuelo++;
+  let data, error;
+  try {
+    ({ data, error } = await sb.rpc(fn, args));
+  } finally {
+    /* en `finally` a proposito: si la llamada revienta, el contador tiene que
+       bajar igual, o el que espera se queda esperando para siempre. */
+    window.PANEL_CARGA.enVuelo--;
+    window.PANEL_CARGA.terminadas++;
+  }
   const ms = Math.round(performance.now() - t0);
   if (error) { const x = new Error(traducirError(error)); x.ms = ms;
                avisarLlamada(fn, ms, error.message || x.message); throw x; }
@@ -152,21 +181,30 @@ const RPC_VUELTAS_MAX = 200;        /* 200 paginas: freno duro, nunca un bucle e
 async function rpcTodo(fn, args = {}) {
   const t0 = performance.now();
   let desde = 0, todo = [], paso = null, vueltas = 0, freno = false;
-  for (;;) {
-    const { data, error } = await sb.rpc(fn, args).range(desde, desde + RPC_PAGINA - 1);
-    if (error) {
-      const x = new Error(traducirError(error));
-      x.ms = Math.round(performance.now() - t0);
-      avisarLlamada(fn, x.ms, error.message || x.message);
-      throw x;
+  /* UNA SOLA vez por llamada completa, no una por pagina: la pantalla hace
+     UNA carga aunque el servidor la devuelva en ocho paginas, y quien espera
+     tiene que ver un solo incremento al final. */
+  window.PANEL_CARGA.enVuelo++;
+  try {
+    for (;;) {
+      const { data, error } = await sb.rpc(fn, args).range(desde, desde + RPC_PAGINA - 1);
+      if (error) {
+        const x = new Error(traducirError(error));
+        x.ms = Math.round(performance.now() - t0);
+        avisarLlamada(fn, x.ms, error.message || x.message);
+        throw x;
+      }
+      const p = data || [];
+      todo = todo.concat(p);
+      vueltas++;
+      if (paso === null) paso = p.length;
+      if (p.length === 0 || p.length < paso) break;
+      desde += p.length;
+      if (vueltas >= RPC_VUELTAS_MAX) { freno = true; break; }
     }
-    const p = data || [];
-    todo = todo.concat(p);
-    vueltas++;
-    if (paso === null) paso = p.length;
-    if (p.length === 0 || p.length < paso) break;
-    desde += p.length;
-    if (vueltas >= RPC_VUELTAS_MAX) { freno = true; break; }
+  } finally {
+    window.PANEL_CARGA.enVuelo--;
+    window.PANEL_CARGA.terminadas++;
   }
   const msTotal = Math.round(performance.now() - t0);
   anotarLenta(fn, msTotal);
