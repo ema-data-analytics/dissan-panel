@@ -514,6 +514,10 @@ function dbDibujar(d, estado, cuerpo){
     h.push('</tbody></table></div>');
   }
 
+  /* LA SECCION APARECE SIEMPRE, aunque todavia no haya llegado su cifra: una
+     seccion que desaparece se lee como «falta algo» (16/11). */
+  h.push('<div id="dbCostoViejo"></div>');
+
   if (!me.length && !pe.length){
     h.push('<div class="db-vacio">Ningún renglón entra en esos filtros. Probá con otro ' +
            'período o sin el cliente.</div>');
@@ -523,6 +527,114 @@ function dbDibujar(d, estado, cuerpo){
   cuerpo.innerHTML = h.join('');
   cuerpo.hidden = false;
   dbConectarTips(cuerpo);
+  dbPintarCostoViejo();
+}
+
+/* CUANTO DEL MARGEN SE APOYA EN UN COSTO VIEJO.                10/12/2026
+   =========================================================================
+   POR QUE EXISTE. La seccion «De dónde sale el costo» ya DECIA en prosa que
+   un costo de mas de 180 dias infla el margen en pesos nominales. Lo decia y
+   no lo medía: el numero no estaba en ninguna pantalla. Medido en 2026, son
+   996 renglones por $1.131 millones con un costo de 660 dias de antiguedad
+   promedio, y el margen de esos renglones pasa de 59,19% a 24,99% si ese
+   mismo costo se mide en pesos de hoy. Sobre todo 2026, el margen publicado
+   va de 39,04% a 32,77%: 6,27 puntos, $386.884.097 de costo que no se ven.
+
+   NO CAMBIA LA CIFRA PUBLICADA. El costo historico es el que esta en el
+   documento de la compra. Esto hace que ese numero no viaje solo.
+
+   VA EN SU PROPIA LLAMADA, no adentro de api_margen_tablero_v3: tocar esa
+   funcion dejo el Tablero caido nueve horas el 10/11. Y si esta llamada
+   falla, la pantalla NO se rompe: la seccion lo dice y el resto queda igual.
+
+   RESPETA SOLO EL RANGO DE FECHAS, no los demas filtros, y LO ESCRIBE: si
+   alguien elige un cliente y esto no lo dijera, leeria la cifra como si fuera
+   de ese cliente (la misma decision que las seis alertas del 24/11). */
+function dbPintarCostoViejo(){
+  var caja = document.getElementById('dbCostoViejo');
+  if (!caja) return;
+  var f = dbFiltros();
+  caja.innerHTML = '<div class="db-sec">Cuánto del margen se apoya en un costo viejo' +
+                   '<small>midiendo contra la base…</small></div>';
+
+  rpc('api_margen_calidad_v1', { p_desde: f.desde || null, p_hasta: f.hasta || null })
+    .then(function(res){
+      var d = res.data || {}, t = d.todo || {}, v = d.costo_viejo || {}, s = d.sin_capa || {};
+      var g = [];
+      g.push('<div class="db-sec">Cuánto del margen se apoya en un costo viejo' +
+             '<small>El costo que se publica es el del documento de la compra, y así ' +
+             'corresponde. Pero con inflación, un costo de hace dos años en pesos de ' +
+             'entonces hace parecer que se ganó más. Acá está cuánto. ' +
+             '<b>Mira todo el período ' + dbEsc(String(d.desde || '')) + ' a ' +
+             dbEsc(String(d.hasta || '')) + ', sin el cliente ni la zona que estén ' +
+             'elegidos arriba.</b> El índice es el IPC del INDEC, hasta ' +
+             dbEsc(String(d.ipc_hasta || '—')) + '.</small></div>');
+
+      if (!v.renglones){
+        g.push('<div class="db-pie"><b>Ninguno.</b> En este período no hay un solo ' +
+               'renglón costeado con una compra de más de 180 días, así que el margen ' +
+               'no se apoya en ningún costo viejo. Es una buena noticia, no un dato que ' +
+               'falte.</div>');
+      } else {
+        /* La primera columna LLEVA ENCABEZADO. Sin el, mirando la foto, se lee
+           como que falta algo — y los rotulos largos se partian en cinco
+           renglones. Lo vi al MIRAR LA FOTO, no en ninguna cifra (23/11). */
+        g.push('<div class="db-tb-caja"><table class="db-tb"><thead><tr>' +
+               '<th>Qué se mide</th><th class="db-num">Renglones</th><th class="db-num">Venta</th>' +
+               '<th class="db-num">Costo como se publica</th>' +
+               '<th class="db-num">Ese costo en pesos de hoy</th>' +
+               '<th class="db-num">Margen publicado</th>' +
+               '<th class="db-num">Margen en pesos de hoy</th></tr></thead><tbody>');
+        g.push('<tr class="aparte"><td>Costo de más de 180 días ' +
+               '<small>(' + dbNum(v.dias_promedio) + ' días en promedio)</small></td>' +
+               '<td class="db-num">' + dbNum(v.renglones) + '</td>' +
+               '<td class="db-num">' + dbPesos(v.facturado) + '</td>' +
+               '<td class="db-num">' + dbPesos(v.costo_publicado) + '</td>' +
+               '<td class="db-num">' + dbPesos(v.costo_en_pesos_de_hoy) + '</td>' +
+               '<td class="db-num">' + dbDec(v.margen_publicado_pct) + '%</td>' +
+               '<td class="db-num">' + dbDec(v.margen_en_pesos_de_hoy_pct) + '%</td></tr>');
+        g.push('<tr><td><b>Todo el período</b></td>' +
+               '<td class="db-num">' + dbNum(t.renglones) + '</td>' +
+               '<td class="db-num">' + dbPesos(t.facturado_con_costo) + '</td>' +
+               '<td class="db-num">' + dbPesos(t.costo_publicado) + '</td>' +
+               '<td class="db-num">' + dbPesos(t.costo_con_los_viejos_a_hoy) + '</td>' +
+               '<td class="db-num"><b>' + dbDec(t.margen_publicado_pct) + '%</b></td>' +
+               '<td class="db-num"><b>' + dbDec(t.margen_con_los_viejos_a_hoy_pct) + '%</b></td>' +
+               '</tr>');
+        g.push('</tbody></table></div>');
+        g.push('<div class="db-pie">La diferencia entre las dos últimas columnas es ' +
+               'costo que no se ve: <b>' +
+               dbPesos((t.costo_con_los_viejos_a_hoy || 0) - (t.costo_publicado || 0)) +
+               '</b>. No se cambia la cifra publicada; se muestra contra qué se la ' +
+               'controla.' +
+               (v.sin_indice_no_ajustables
+                 ? ' <b>' + dbNum(v.sin_indice_no_ajustables) + ' renglón(es) no se ' +
+                   'pudieron llevar a pesos de hoy</b> porque su mes no tiene índice ' +
+                   'del INDEC, y entran con su costo tal cual: se declara en vez de ' +
+                   'hacerlos desaparecer de la suma.'
+                 : '') +
+               '</div>');
+      }
+
+      if (s.renglones){
+        g.push('<div class="db-pie"><b>Y al revés:</b> ' + dbNum(s.renglones) +
+               ' renglón(es) por ' + dbPesos(s.facturado) + ' de venta llevan ' +
+               dbPesos(s.costo_publicado) + ' de costo porque al PEPS se le acabaron ' +
+               'las capas y cayó al precio de la última compra, que suele ser una ' +
+               'reposición chica y cara. Ahí la pérdida que se muestra puede no ' +
+               'existir.</div>');
+      }
+      caja.innerHTML = g.join('');
+      dbConectarTips(caja);
+    })
+    .catch(function(err){
+      /* NO se deja muda ni se rompe el resto: se declara que no se midio. */
+      caja.innerHTML = '<div class="db-sec">Cuánto del margen se apoya en un costo viejo' +
+        '<small>NO SE PUDO MEDIR en esta carga: ' +
+        dbEsc((err && err.message) ? err.message : 'error') +
+        '. El resto del tablero no cambia. No medido no es limpio: esto no es un cero.' +
+        '</small></div>';
+    });
 }
 
 function dbTarjeta(n, r, p, clase){

@@ -547,6 +547,45 @@
     por_que: 'No hay ni un índice de precios cargado en ema.indice_precios.'
   };
 
+  /* CUANTO DEL MARGEN SE APOYA EN UN COSTO VIEJO.               10/12/2026
+     Los numeros son los MEDIDOS hoy contra la base de verdad, para que la
+     puerta vea la pantalla con las cifras que el usuario va a leer.
+     Y VA SU CASO VACIO, porque el 16/11 el juguete contestaba SIEMPRE el caso
+     lleno y por eso ninguna puerta pudo ver nunca como queda la pantalla
+     cuando una seccion no tiene nada — que es justo el caso que asusta. */
+  RPC['api_margen_calidad_v1'] = {
+    desde: '2026-01-01', hasta: '2026-12-31', ipc_hasta: '2026-10-01',
+    todo: {
+      renglones: 5695, facturado_con_costo: 6168566034.95,
+      costo_publicado: 3760187157.33, margen_publicado_pct: 39.04,
+      costo_con_los_viejos_a_hoy: 4147071253.74, margen_con_los_viejos_a_hoy_pct: 32.77
+    },
+    costo_viejo: {
+      renglones: 996, facturado: 1131114818.36, dias_promedio: 660, dias_peor: 82824,
+      costo_publicado: 461588121.04, costo_en_pesos_de_hoy: 848472217.45,
+      margen_publicado_pct: 59.19, margen_en_pesos_de_hoy_pct: 24.99,
+      sin_indice_no_ajustables: 1
+    },
+    sin_capa: { renglones: 45, facturado: 28402617.85, costo_publicado: 82822126.63 }
+  };
+  /* El caso que importa: NINGUN costo viejo. La seccion tiene que aparecer
+     igual y decir «Ninguno» con el motivo, no esfumarse. */
+  RPC['api_margen_calidad_v1_vacia'] = {
+    desde: '2026-01-01', hasta: '2026-12-31', ipc_hasta: '2026-10-01',
+    todo: {
+      renglones: 120, facturado_con_costo: 100000000, costo_publicado: 60000000,
+      margen_publicado_pct: 40.00, costo_con_los_viejos_a_hoy: 60000000,
+      margen_con_los_viejos_a_hoy_pct: 40.00
+    },
+    costo_viejo: {
+      renglones: 0, facturado: 0, dias_promedio: null, dias_peor: null,
+      costo_publicado: 0, costo_en_pesos_de_hoy: 0,
+      margen_publicado_pct: null, margen_en_pesos_de_hoy_pct: null,
+      sin_indice_no_ajustables: 0
+    },
+    sin_capa: { renglones: 0, facturado: 0, costo_publicado: 0 }
+  };
+
   RPC['api_ventas_clientes_movimiento_v1'] = {
     ok: true, corte: '2026-11-24', ms: 476,
     umbrales: { meses_sin_comprar: 6, habitual_meses_de_los_ultimos_24: 3, caida_pct: 30 },

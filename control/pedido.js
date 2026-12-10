@@ -86,10 +86,24 @@ function clasificar(filas){
 (async function(){
   const PLANTAR = process.env.CONTROL_PLANTAR || '';
 
+  /* MEDIR Y LEER SON DOS LLAMADAS DESDE EL 10/12.
+     api_pedidos_del_cliente corria las 16 mediciones EN VIVO: 21,9 s con la
+     cache fria contra el reloj de 8 s del rol del panel, y el push de hoy se
+     corto por eso (HTTP 500, 57014). Ahora la pantalla LEE lo anotado y medir
+     es un paso aparte. La puerta mide primero, porque si leyera sin medir
+     estaria dando por bueno el resultado de otra corrida. */
+  const m = await ses.rpc('api_medir_pedidos', {});
+  if (!m.ok){
+    console.log('CONTROL DE LOS PEDIDOS DEL CLIENTE: 1 falla(s).');
+    console.log('  - no se pudo MEDIR (api_medir_pedidos): ' + m.porque +
+                ' — NO MEDIDO NO ES LIMPIO.');
+    process.exit(1);
+  }
+
   const r = await ses.rpc('api_pedidos_del_cliente', {});
   if (!r.ok){
     console.log('CONTROL DE LOS PEDIDOS DEL CLIENTE: 1 falla(s).');
-    console.log('  - no se pudo leer ema.pedido_medir(): ' + r.porque +
+    console.log('  - no se pudo leer api_pedidos_del_cliente: ' + r.porque +
                 ' — NO MEDIDO NO ES LIMPIO.');
     process.exit(1);
   }
