@@ -180,7 +180,12 @@ td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-n
 .tb-caja td{padding:7px 10px}
 .tb-caja td.cod{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;
   color:var(--verde2);white-space:nowrap}
-.tb-caja td.desc{max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* EL ROTULO ENVUELVE, NO SE CORTA (24/11). Medido el 10/12 en la pantalla
+   PUBLICADA: «INST. DE O.SOCIAL DE LAS FUERZAS ARMADAS (IOSFA)» salia en una
+   caja de 210 con 308 de texto, y «COOP .FARMACEUTICA MENDOZA LTDA.» en 210
+   con 226. Un nombre cortado se lee como otro nombre. Se mantiene el ancho
+   maximo para que la columna no reviente, pero el texto baja de renglon. */
+.tb-caja td.desc{max-width:230px;overflow-wrap:anywhere}
 .tb-caja tr.bien td.num:last-child{color:var(--verde2);font-weight:600}
 .tb-caja tr.mal  td.num:last-child{color:var(--rojo);font-weight:600}
 /* SE ATENUA POCO Y SE LEE. 05/11/2026: con .6 el renglon apartado no se

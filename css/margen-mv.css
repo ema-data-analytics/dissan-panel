@@ -156,7 +156,9 @@
   .mv-tb-caja{ overflow:auto; max-height:620px; border-radius:7px; background:var(--navy-card);
                padding:0 2px 2px; }
   .mv-cod{ font-family:ui-monospace,'SF Mono',Menlo,monospace; font-size:11px; color:var(--p1); }
-  .mv-desc{ max-width:240px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  /* ENVUELVE, NO CORTA (24/11). Medido el 10/12 en lo PUBLICADO:
+     «CARDIOVASCULAR VILLA MERCEDES SAN LUIS  SRL» en 240 con 286 de texto. */
+  .mv-desc{ max-width:240px; overflow-wrap:anywhere; }
   .mv-obs{ max-width:200px; font-size:10.5px; color:var(--ojo); line-height:1.3;
            white-space:normal; }
   .mv-marca{ display:inline-block; font-size:10px; padding:0 5px; border-radius:3px;
