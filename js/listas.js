@@ -497,8 +497,23 @@ function lpLeerPdf(buf, cfg, diag) {
                 precioCaja = (pc !== null && pc > 0) ? pc : null;
               }
             }
+            /* LAS UNIDADES POR CAJA, CUANDO EL PROVEEDOR LAS ESCRIBE EN LA
+               DESCRIPCION Y NO EN UNA COLUMNA.                 10/12/2026
+               GAVAMAX no tiene columna de unidades: lo dice adentro del
+               texto — «Llave de tres vías con prolongador 7 cm. (caja por
+               350 unid.)». Sin esto, CAL3VP y CAL3VPO salian al archivo SIN
+               la U, y la regla de DISSAN es que la llevan: «si la caja tiene
+               unidades va el precio de la unidad, y puesto al final la letra
+               U» (10/12, y ya el 08/12).
+               NO SE INVENTA NADA: se lee lo que el PDF escribe. Si no lo
+               escribe, queda en null como antes. */
+            var dsc = lpTextoFranja(ln, fDesc) || null;
+            if (caja === null && dsc) {
+              var mc = dsc.match(/caja\s*(?:x|por|de)?\s*(\d{1,5})\s*unid/i);
+              if (mc) { var cu = parseInt(mc[1], 10); if (cu > 0) caja = cu; }
+            }
             filas.push({ cod: cod,
-                         descripcion: lpTextoFranja(ln, fDesc) || null,
+                         descripcion: dsc,
                          precio: precio, precio_caja: precioCaja,
                          caja: caja, pag: p });
           }
