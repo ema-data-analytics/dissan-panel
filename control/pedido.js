@@ -86,17 +86,29 @@ function clasificar(filas){
 (async function(){
   const PLANTAR = process.env.CONTROL_PLANTAR || '';
 
-  /* MEDIR Y LEER SON DOS LLAMADAS DESDE EL 10/12.
-     api_pedidos_del_cliente corria las 16 mediciones EN VIVO: 21,9 s con la
-     cache fria contra el reloj de 8 s del rol del panel, y el push de hoy se
-     corto por eso (HTTP 500, 57014). Ahora la pantalla LEE lo anotado y medir
-     es un paso aparte. La puerta mide primero, porque si leyera sin medir
-     estaria dando por bueno el resultado de otra corrida. */
-  const m = await ses.rpc('api_medir_pedidos', {});
-  if (!m.ok){
+  /* MEDIR Y LEER SON DOS LLAMADAS, Y SE MIDE DE A UNO.         10/12/2026
+     api_pedidos_del_cliente corria las 16 mediciones EN VIVO y tardaba 21,9 s
+     con la cache fria; medirlas todas juntas despues de la carga completa de
+     Tango tardo 52 s. El reloj del rol del panel es de 8 s, asi que los dos
+     cortaron el push por NO PODER MEDIR, que es el peor modo de falla: no
+     medido se confunde con roto. De a uno cada medicion entra sobrada.
+     La puerta mide primero: leer sin medir seria dar por bueno el resultado de
+     otra corrida. */
+  const lista = await ses.rpc('api_pedidos_del_cliente', {});
+  if (!lista.ok){
     console.log('CONTROL DE LOS PEDIDOS DEL CLIENTE: 1 falla(s).');
-    console.log('  - no se pudo MEDIR (api_medir_pedidos): ' + m.porque +
+    console.log('  - no se pudo leer la lista de pedidos: ' + lista.porque +
                 ' — NO MEDIDO NO ES LIMPIO.');
+    process.exit(1);
+  }
+  const sinMedir = [];
+  for (const p of (lista.datos || [])){
+    const m = await ses.rpc('api_medir_un_pedido', { p_id: p.id });
+    if (!m.ok) sinMedir.push('[id ' + p.id + '] ' + m.porque);
+  }
+  if (sinMedir.length){
+    console.log('CONTROL DE LOS PEDIDOS DEL CLIENTE: ' + sinMedir.length + ' falla(s).');
+    sinMedir.forEach(s => console.log('  - no se pudo MEDIR ' + s + ' — NO MEDIDO NO ES LIMPIO.'));
     process.exit(1);
   }
 
