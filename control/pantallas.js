@@ -74,20 +74,30 @@ function controlarVersiones(){
       .toString().split('\n').filter(f => /\.(css|js)$/.test(f));
   } catch (e) { return; }   /* sin historia todavia: no se controla */
   for (const f of cambiados){
-    const base = path.basename(f);
+    /* LA RUTA, NO EL NOMBRE SUELTO.                              11/12/2026
+       Esto comparaba con `path.basename(f)` y `.includes(...)`, o sea un
+       PEDAZO DE TEXTO. Al agregar `js/base.js` salio una falla falsa en las
+       20 pantallas: todas cargan `supabase.js` desde el CDN, y esa cadena
+       TERMINA en «base.js». Asi que el control creia que las 20 usaban mi
+       archivo, veia una sola con ?v= y cantaba «versiones distintas».
+       Es la misma familia que «contROL contiene rol», encontrada el mismo dia
+       en api_control_rotulos. La ruta `js/base.js` es lo que el HTML escribe
+       de verdad y no la contiene ninguna URL de CDN. */
+    const ruta = f.replace(/\\/g, '/');
     const usan = fs.readdirSync(RAIZ).filter(x => x.endsWith('.html'))
-      .filter(x => fs.readFileSync(path.join(RAIZ, x), 'utf8').includes(base));
+      .filter(x => fs.readFileSync(path.join(RAIZ, x), 'utf8').includes(ruta));
     /* todos los que lo usan tienen que traer el MISMO ?v= */
     const versiones = new Set();
     for (const h of usan){
       const m = fs.readFileSync(path.join(RAIZ, h), 'utf8')
-        .match(new RegExp(base.replace('.', '\\.') + '\\?v=(\\d+)'));
+        .match(new RegExp(ruta.replace(/[.]/g, '\\.') + '\\?v=(\\d+)'));
       versiones.add(m ? m[1] : 'SIN ?v=');
     }
     if (versiones.size > 1){
       falla('(varias)', 'version_desalineada',
-        base + ' cambio y los HTML que lo usan apuntan a versiones distintas: ' +
-        [...versiones].join(', ') + '. El navegador va a servir la hoja vieja.');
+        ruta + ' cambio y los ' + usan.length + ' HTML que lo usan apuntan a ' +
+        'versiones distintas: ' + [...versiones].join(', ') +
+        '. El navegador va a servir la hoja vieja.');
     }
   }
 }

@@ -85,6 +85,48 @@ apuntan a un comprobante de stock o un pedido que no existe (25 filas de 5.900) 
 usar**, así que buscar por número puede traer otro documento — en `gva12` el par
 (tipo, número) **sí es único**: 0 repetidos sobre 23.544.
 
+**DOS PUERTAS CORTARON MI TRABAJO Y LAS DOS TENÍAN RAZÓN.** La **28** —hecha esa
+misma mañana— cortó `api_base_ficha_v1` por no decir contra qué se controla:
+declarada `no_se_puede`, porque **la pantalla es el espejo del control, no una
+cifra controlada**. Y la de pantallas cortó la pantalla nueva por **871 px de
+scroll horizontal en el teléfono**: le había puesto un id propio al contenedor y
+las reglas de `.vi-tb-caja` —`overflow:auto` y `min-width:0`— están atadas a
+**`#vtInforme`**. *Una pantalla nueva usa el id de la casa, o la tabla empuja la
+página* (10/11).
+
+**Y UNA PUERTA CORTÓ MAL, Y ESO DESTAPÓ DOS DEFECTOS EN ELLA.**
+`api_control_rotulos` decidía que un desplegable era «de roles» si su id contenía
+el **pedazo de palabra** `rol` — y **«contROL» lo contiene**: mi `bfControl` salió
+con 4 fallas falsas. Y buscando eso apareció lo peor: la regla del rótulo era
+`\yroles?\y`, donde la `?` afecta a la **s**, así que matcheaba «role» y «roles»
+y **nunca «rol»**, que es la palabra en castellano. **Esa regla estaba muerta
+desde que se escribió**, y lo único que protegía a `segRol` y `perfilRol` era la
+regla del id que yo acababa de angostar. Arreglado: el id exige la palabra (R
+mayúscula de camelCase, arranque, o después de algo que no es letra) y el rótulo
+pasa a `\yrol(es)?\y`. **Probado con 8 caras en una llamada: las 6 malas gritan
+—incluida la del rótulo «Rol», que antes no— y las 2 buenas no.** *Cuando una
+puerta corta mal, el arreglo tiene que dejarla agarrando MÁS que antes, no menos.*
+Y leer el texto de la función para verificarlo **no sirve**: mi propio comentario
+citaba la regla vieja y el chequeo dio «quedó la regla vieja = true». Se mide la
+**conducta**, llamando a la función.
+
+**Y LA PUERTA DE PANTALLAS CORTÓ MAL POR LA MISMA CLASE DE DEFECTO, EL MISMO
+DÍA.** Su control del `?v=` comparaba el **nombre suelto** del archivo con
+`.includes()`, y **`supabase.js` TERMINA en «base.js»**: al agregar `js/base.js`
+creyó que las 20 pantallas lo usaban, vio una sola con `?v=` y cantó «versiones
+distintas». Ahora compara **la ruta** (`js/base.js`), que es lo que el HTML
+escribe y ninguna URL de CDN contiene. Dos caras: limpio 0 · con un `?v=`
+desalineado plantado en `core.js`, **26 contra 27**. *Un pedazo de palabra no es
+una palabra, y ya mordió dos veces hoy.*
+
+**UN SOLO PUSH A LA VEZ.** Lancé un segundo push con el primero corriendo y
+**tres puertas reventaron con EADDRINUSE** (8099, 8218, 8237): cada una levanta
+su propio servidor local y las dos corridas se los pelearon. **Tres fallas falsas**
+y 25 minutos perdidos. Antes de lanzar otro se mide que no quede ningún proceso
+vivo. Y **no se edita un archivo que las puertas están leyendo** (24/11): toqué
+`control/pantallas.js` con el push corriendo, y que esa puerta ya hubiera pasado
+es suerte, no prueba.
+
 **ONCE VECES EN UN DÍA ESTUVE POR ACUSAR DE AGUJERO A ALGO QUE NO LO ERA, Y LAS
 ONCE LO FRENÓ MEDIRLO.** `gva46` «congelada en 2023» (llega a 2027) · `sta12` con
 columnas en cero que **no lee nadie** · el margen del Tablero «contaminado» por
