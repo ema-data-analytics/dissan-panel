@@ -311,6 +311,21 @@ correr "los pedidos del cliente" control/pedido.js node control/pedido.js
 # yo toque una linea. Tarda unos segundos.
 correr "lo que pidio el usuario" control/orden.js node control/orden.js
 
+# PUERTA - TODA SALIDA DICE CONTRA QUE SE CONTROLA.                11/12/2026
+# Dicho por el usuario: «QUIERO QUE SOLUCIONES ESA PUTA PATA QUE FALTA».
+# Las 27 puertas de arriba miran SALIDAS QUE YA EXISTEN. Una salida NUEVA
+# nacia sin control y todo seguia en verde: el archivo de precios existia
+# desde el 27/10 y recien el 08/12 hubo algo que mirara su precio contra el
+# PDF del proveedor. Seis semanas, y lo encontro DISSAN.
+# Yo habia escrito que esto no se podia volver mecanico «porque alguien tiene
+# que acordarse». Es falso: LA LISTA DE SALIDAS NO LA ESCRIBO YO. Esta puerta
+# prende las 19 pantallas, junta toda funcion api_ que llaman de verdad, y
+# exige que cada una diga CONTRA QUE DOCUMENTO se controla. La que no lo dice
+# corta el push. Y el contra-que no puede ser algo que produce el sistema: eso
+# lo rechaza el trigger de la base al cargar la fila.
+# Corre SIEMPRE: una pantalla nueva aparece sola en la lista.
+correr "toda salida dice contra que" control/salidas.js node control/salidas.js
+
 echo ""
 # UNA PUERTA SALTEADA SE DECLARA. No es verde: es que no se ejercito, y eso
 # hay que decirlo con todas las letras o "pasan todos" seria mentira.
