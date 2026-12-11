@@ -1,8 +1,8 @@
 {
- "cuando": "2026-12-10T11:40:00-03:00",
+ "cuando": "2026-12-11T10:10:00-03:00",
  "navegador": true,
- "navegador_detalle": "MEDIDO EN ESTA CORRIDA con list_connected_browsers: 3 Chrome conectados a la cuenta (Windows), y el tercero (9de05f8e-b53d-4ca6-b23b-d313a42e73f8) es el elegido y en uso. O sea que hoy SI tengo el Chrome del usuario, al contrario de ayer 09/12.",
+ "navegador_detalle": "MEDIDO EN ESTA CORRIDA con list_connected_browsers: 2 Chrome conectados a la cuenta (Windows), y «Browser 1» (9de05f8e-b53d-4ca6-b23b-d313a42e73f8) es el elegido y en uso. Ayer habia 3; el que esta en uso es el mismo deviceId.",
  "puente": false,
- "puente_detalle": "MEDIDO EN ESTA CORRIDA, dos veces: device_bash y get_device_info contestaron «The device this session is bound to is not connected to the bridge». Por eso el arreglo de verdad del cargador, que vive en migrador.js en SERVER01, NO se pudo tocar hoy, y la carga se destrabo desde la base retirando las seis claves foraneas que la trancaban.",
- "pantalla_leida": "TODAVIA NO EN ESTA CORRIDA, y se declara en vez de arrastrar la de ayer: una medicion de otra corrida no es una medicion de esta. Lo medido hasta ahora es la cadena de datos, no la pantalla: la base contesto HTTP 401 en 628 ms y el panel publicado HTTP 200 en 394 ms. En esta corrida se agrego window.PANEL_CARGA a js/core.js y hay que PUBLICARLO antes de poder abrir las pantallas con la espera correcta; recien despues de correr control/pantalla-entera.js contra github.io este renglon puede decir que se leyo algo, y con que cifras."
+ "puente_detalle": "MEDIDO EN ESTA CORRIDA: get_device_info contesto «The device this session is bound to is not connected to the bridge». O sea que hoy NO se puede tocar nada en SERVER01 —el migrador.js de la carga nocturna sigue sin poder arreglarse de raiz— y todo lo de hoy se hizo en la base y en el repositorio.",
+ "pantalla_leida": "TODAVIA NO EN ESTA CORRIDA, y se declara en vez de arrastrar la de ayer: una medicion de otra corrida no es una medicion de esta. Lo medido hasta ahora es la cadena de datos, no la pantalla: la base contesto HTTP 401 en 376 ms y el panel publicado HTTP 200 en 400 ms. Lo de hoy —la puerta que exige que cada salida diga contra que documento se controla— no cambia ninguna pantalla: corre contra las 19 pantallas cargadas con el juguete y contra la base. Lo que SI se midio en pantalla publicada fue ayer, con el Excel de Listas bajado y abierto celda por celda."
 }
