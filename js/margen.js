@@ -425,10 +425,23 @@ function mvCargar(){
 function mvPedirDetalle(f, estado, cuerpo){
   estado.innerHTML = '<div class="mv-vacio">Trayendo el detalle de órdenes de compra…</div>';
 
-  /* Los 19 parametros de api_oc_pedido_reporte_v3. Los ocho del final son los que
+  /* Los 19 parametros de api_oc_pedido_reporte_v4. Los ocho del final son los que
      hasta el 14/10 la tabla de abajo ignoraba: mostraba 524 renglones mientras las
-     tarjetas decian 731. Dos numeros de la misma pantalla que no coinciden. */
-  rpcTodo('api_oc_pedido_reporte_v3', {
+     tarjetas decian 731. Dos numeros de la misma pantalla que no coinciden.
+
+     POR QUE LA v4 Y NO LA v3 (11/12/2026): la v3 es `language sql` con 19
+     parametros, asi que Postgres le cachea un plan generico y no puede podar el
+     `exists` sobre vista_margen_v2_oc: lo evaluaba para las 6.350 filas. Medido
+     hoy: 19.358 ms sin filtros, y el servidor corta a los 8.000. El 11/12 a las
+     13:21 alguien apreto Aplicar aca y recibio «canceling statement due to
+     statement timeout» — lo encontro la puerta del aviso en vivo, no yo.
+     La v4 es la misma consulta en plpgsql: 1.087 ms sin filtros y 2.377 ms con
+     los ocho filtros de venta. Da las MISMAS filas, medido con huella md5 en tres
+     combinaciones: 2000 = 2000, 2000 = 2000 y 213 = 213, las tres identicas,
+     incluida la que pone los ocho filtros a la vez con valores reales y distintos
+     entre si para que un parametro cambiado de orden no pueda pasar (11/11).
+     La v3 NO se toco y sigue viva. */
+  rpcTodo('api_oc_pedido_reporte_v4', {
     p_desde:            f.desde || null,
     p_hasta:            f.hasta || null,
     p_articulos:        f.articulos.length   ? f.articulos   : null,

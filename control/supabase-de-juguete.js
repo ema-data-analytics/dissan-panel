@@ -95,8 +95,51 @@
      control no puede ver que la pantalla lo pinta como undefined. */
   var TABLERO = {"desde":"2026-01-01","hasta":"2026-12-31","metodo":"Costo de la ORDEN DE COMPRA que Compras asocia al pedido de venta (numero de pedido en observaciones del renglon de la OC); donde no hay OC, costo por identificacion de lote o PEPS con restriccion de fecha. Nunca una compra posterior a la venta. Costo >= 4x el precio, o menor al 5% del precio, se aparta y no se suma. La factura se liga a su renglon de pedido por gva107: 91,6% de los renglones, con el articulo coincidiendo en 28.909 de 28.909.","actualizado":{"ok":true,"horas":9,"cuando":"10/11/2026 05:53","segundos":32.2},"resumen":{"costo":2816585940,"medidos":4257,"perdida":16341928,"articulos":46,"facturado":4359520935,"margen_pct":35.4,"denominador":"El margen se mide sobre lo que DISSAN compra y stockea. La consignacion (sta11.stock=false, en la vista es_producto=false: el proveedor deja el material y DISSAN no lo compra) no tiene costo de compra y queda afuera.","bajo_costo_n":130,"con_prueba_n":4219,"cuarentena_n":243,"margen_bruto":1542934996,"cobertura_pct":98.1,"cuarentena_caja":228,"cuarentena_cero":14,"facturado_total":4441857795,"consignacion_pct":32.4,"cuarentena_monto":190176,"renglones_totales":4500,"consignacion_monto":2285716252,"cuarentena_absurdo":1,"facturado_universo":7051595064,"margen_sobre_costo":54.8,"perdida_con_prueba":16283965,"renglones_universo":5358,"consignacion_renglones":576,"stock_propio_sin_costo":41389664,"cobertura_sobre_todo_pct":61.8},"calidad":[{"venta":2374948969,"calidad":"A. lote exacto","apartados":211,"pct_venta":53.5,"renglones":2178,"margen_pct":37.9},{"venta":2055443896,"calidad":"A. orden de compra del pedido","apartados":24,"pct_venta":46.3,"renglones":2276,"margen_pct":32.4},{"venta":6477503,"calidad":"A. peps","apartados":6,"pct_venta":0.1,"renglones":22,"margen_pct":57.7},{"venta":4987428,"calidad":"A. ultimo costo reciente","apartados":2,"pct_venta":0.1,"renglones":24,"margen_pct":35.6}],"por_cliente":[{"pct":35.9,"ventas":8,"cliente":"HOSPITAL AUSTRAL","perdida":5867399},{"pct":16.3,"ventas":12,"cliente":"HOSPITAL TEODORO DE PRUEBA","perdida":2658361},{"pct":9.3,"ventas":16,"cliente":"O.T.S.P.","perdida":1525752},{"pct":9.1,"ventas":20,"cliente":"OSPR  Org.de Serv.Prb.Empr.","perdida":1481315}],"por_mes":[{"n":457,"mes":"2026-01","vacio":false,"margen":28.8,"perdida":5276262},{"n":264,"mes":"2026-02","vacio":false,"margen":35.4,"perdida":1241046},{"n":439,"mes":"2026-03","vacio":false,"margen":33.8,"perdida":1417554},{"n":405,"mes":"2026-04","vacio":false,"margen":38.6,"perdida":161611},{"n":360,"mes":"2026-05","vacio":false,"margen":34.1,"perdida":268971},{"n":482,"mes":"2026-06","vacio":false,"margen":35.1,"perdida":1101722},{"n":400,"mes":"2026-07","vacio":false,"margen":34.9,"perdida":1057345},{"n":419,"mes":"2026-08","vacio":false,"margen":35.7,"perdida":1406680},{"n":347,"mes":"2026-09","vacio":false,"margen":33.8,"perdida":1399951},{"n":509,"mes":"2026-10","vacio":false,"margen":37.8,"perdida":1977173},{"n":175,"mes":"2026-11","vacio":false,"margen":32,"perdida":1033613}],"peores":[{"costo":474804,"fecha":"06/01/26","metodo":"orden_compra_pedido","perdio":2001017,"prueba":true,"vendio":363636,"cliente":"HOSPITAL AUSTRAL","detalle":"Harmonic ACE 36mm  HAR36","partida":"A98K28","articulo":"PRBCE0021","cantidad":18,"costo_viejo":0},{"costo":474804,"fecha":"06/01/26","metodo":"orden_compra_pedido","perdio":1445179,"prueba":true,"vendio":363636,"cliente":"HOSPITAL AUSTRAL","detalle":"Harmonic ACE 36mm  HAR36","partida":"A98A2M","articulo":"PRBCE0021","cantidad":13,"costo_viejo":0},{"costo":10896,"fecha":"05/06/26","metodo":"orden_compra_pedido","perdio":939227,"prueba":true,"vendio":3939,"cliente":"O.T.S.P.","detalle":"Bolsapr 11045 2p/cv Light 70","partida":"10776297","articulo":"PRBA0063","cantidad":135,"costo_viejo":8191}],"mejores":[{"gano":70173575,"costo":2598980,"fecha":"07/10/26","margen":47.37,"metodo":"lote_exacto","vendio":4938099,"cliente":"DROGUERIA AUSTRAL","detalle":"Picc intracran.1104B","articulo":"PRBFEE0001","cantidad":30},{"gano":35590103,"costo":7939,"fecha":"07/10/26","margen":35.91,"metodo":"lote_exacto","vendio":12388,"cliente":"DROGUERIA AUSTRAL","detalle":"Prueba 20GA Dual Port","articulo":"BD00048","cantidad":8000},{"gano":35125358,"costo":7997,"fecha":"07/10/26","margen":35.44,"metodo":"lote_exacto","vendio":12388,"cliente":"DROGUERIA AUSTRAL","detalle":"Prueba 24GA Dual Port","articulo":"BD00046","cantidad":8000}],"cuarentena":[{"costo":2216,"fecha":"07/04/26","veces":1,"metodo":"lote_exacto","motivo":"comprado por caja, falta la equivalencia caja-unidad en Tango","vendio":1570,"cliente":"SANATORIO DE PRUEBA S.R.L.","detalle":"CA67 Can. aspirac L2m-D9.5mm","partida":"23/117461","articulo":"PRBB0050","dice_perder":155090},{"costo":2216,"fecha":"13/02/26","veces":1,"metodo":"lote_exacto","motivo":"comprado por caja, falta la equivalencia caja-unidad en Tango","vendio":1727,"cliente":"MUTUAL CLINICA SANTA PRUEBA","detalle":"CA67 Can. aspirac L2m-D9.5mm","partida":"23/117461","articulo":"PRBB0050","dice_perder":24459},{"costo":650,"fecha":"05/05/26","veces":5,"metodo":"lote_exacto","motivo":"costo 5 veces el precio","vendio":119,"cliente":"FINATEST S.A.","detalle":"Suction Mini (125ml)","partida":"200125","articulo":"PCB002","dice_perder":10627}],"listas":{"zonas":["MENDOZA","SAN JUAN","SAN LUIS"],"clientes":[" FARMACIA QUEBRADA SCS","ALERCE SALUD S.R.L.( Biomed )","APELLIDO NOMBRE DE PRUEBA UNO","AMTST","AMPLIAR SALUD SOCIEDAD ANONIMA"],"articulos":["3M00016 — Tegaderm 1629 20x30cm","3M00017 — Tegaderm 1624 6x7cm","3M00018 — Tegaderm 1626 10x12cm","3M00019 — Tegaderm 1627 10x25cm","3M00024 — Durapore 1538-1 2,5cm x 9m"],"calidades":["A. lote exacto","A. orden de compra del pedido","A. peps","A. ultimo costo reciente","B. costo de mas de 180 dias","B. lote exacto con capa estimada","C. sin costo"],"provincias":["BUENOS AIRES","CAPITAL FEDERAL","CORDOBA","Mza","SAN JUAN","SAN LUIS","SANTA FE"],"talonarios":["FACTURAS ELECTRONICAS A","FACTURAS ELECTRONICAS A MiPyme","FACTURAS ELECTRONICAS B","MULTIPROPOSITO B ELECTRONICA"],"vendedores":["COLO","DISSAN S.R.L","GUERRA","MENDOZA S/V","TRAUMA"],"localidades":["BARRIO CENTRO NORTE","BARRIO GUEMES","BERAZATEGUI","C.A.B.A.","CAPITAL"]}};
 
+  /* EL DETALLE DE ORDENES DE COMPRA DEL MARGEN.                  11/12/2026
+     El juguete NO tenia api_oc_pedido_reporte_v3 ni v4, asi que la tabla de 23
+     columnas de abajo de index.html nunca se probo CON DATOS: es el golpe del
+     10/11 con el Tablero, vivo en la misma pantalla. Las 23 claves son las que
+     declara `returns table` de la funcion, leidas del catalogo con
+     pg_get_function_result, no tipeadas de memoria (14/11). Los nombres son
+     inventados a proposito: este archivo se sirve PUBLICO en github.io (24/11),
+     y los largos se dejan largos para que la puerta de los rotulos pueda ver un
+     texto cortado (24/11). Tres renglones: uno comparable, uno no comparable con
+     su observacion, y uno bajo costo. */
+  var OCPED = [
+    {oc_nro:'0001-00012345', fecha_oc:'2026-10-07', proveedor:'LABORATORIO DE PRUEBA SOCIEDAD ANONIMA',
+     pedido_nro:9253, fecha_pedido:'2026-10-02', cliente:'HOSPITAL TEODORO DE PRUEBA',
+     codigo_articulo:'AKONIC0004', descripcion:'Picc intracraneal 1104B Dual Port 20GA',
+     cant_pedido:30, precio_venta_unit:11743.80, cant_oc:30, precio_oc_unit:6200.00,
+     porc_bonif:0, precio_oc_neto:6200.00, moneda:'PESOS', cant_comparable:30,
+     venta_comparable:352314.05, costo_comparable:186000.00, margen_pesos:166314.05,
+     margen_unitario:5543.80, margen_pct:47.21, comparable:'SI', observacion:''},
+    {oc_nro:'0001-00012346', fecha_oc:'2026-10-09', proveedor:'DROGUERIA AUSTRAL',
+     pedido_nro:9254, fecha_pedido:'2026-10-03', cliente:'MUTUAL CLINICA SANTA PRUEBA',
+     codigo_articulo:'PRBA0063', descripcion:'Bolsa 11045 2p/cv Light 70mm',
+     cant_pedido:135, precio_venta_unit:3939.00, cant_oc:0, precio_oc_unit:null,
+     porc_bonif:null, precio_oc_neto:null, moneda:'PESOS', cant_comparable:0,
+     venta_comparable:null, costo_comparable:null, margen_pesos:null,
+     margen_unitario:null, margen_pct:null, comparable:'NO',
+     observacion:'La orden de compra no tiene este articulo, asi que el renglon no se puede comparar'},
+    {oc_nro:'0001-00012347', fecha_oc:'2026-10-10', proveedor:'LABORATORIO DE PRUEBA SOCIEDAD ANONIMA',
+     pedido_nro:9255, fecha_pedido:'2026-10-05', cliente:'OBRA SOCIAL DE PRUEBA DE LAS FUERZAS ARMADAS',
+     codigo_articulo:'PRBCE0021', descripcion:'Harmonic ACE 36mm HAR36',
+     cant_pedido:18, precio_venta_unit:363636.00, cant_oc:18, precio_oc_unit:474804.00,
+     porc_bonif:0, precio_oc_neto:474804.00, moneda:'DOLAR', cant_comparable:18,
+     venta_comparable:6545448.00, costo_comparable:8546472.00, margen_pesos:-2001024.00,
+     margen_unitario:-111168.00, margen_pct:-30.57, comparable:'SI',
+     observacion:'El costo de la orden de compra es mayor que el precio de venta'}
+  ];
+
   var RPC = {
     api_margen_tablero_v3: TABLERO,
+    api_oc_pedido_reporte_v3: OCPED,
+    api_oc_pedido_reporte_v4: OCPED,
+    /* EL CASO VACIO VA SIEMPRE CON EL LLENO (16/11): un caso de prueba que
+       siempre trae datos no prueba la pantalla vacia, y la vacia es la que
+       asusta. Aca pasa cuando los filtros no dejan ningun renglon. */
+    api_oc_pedido_reporte_v3_vacia: [],
+    api_oc_pedido_reporte_v4_vacia: [],
     api_mis_modulos: MODULOS,
     api_mis_modulos_v2: MODULOS,
     /* v3 agrega `puede_entrar`: el estado del medio, ver sin entrar.

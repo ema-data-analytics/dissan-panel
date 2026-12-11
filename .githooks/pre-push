@@ -326,6 +326,21 @@ correr "lo que pidio el usuario" control/orden.js node control/orden.js
 # Corre SIEMPRE: una pantalla nueva aparece sola en la lista.
 correr "toda salida dice contra que" control/salidas.js node control/salidas.js
 
+# PUERTA 29 — EL PENDIENTE VENCIDO NO DEJA SUBIR NADA.        11/12/2026
+# Del conteo de mis 281 cagadas: el mecanismo "lo anoto y no lo cierro" son 24
+# defectos, y lo medido ese dia es lo que lo prueba — el freno de gasto 28 dias
+# APAGADO, la capa del costo 34 dias SIN HACER («ANOTALO YA Y NO TE OLVIDES»,
+# textual del usuario), el examen real nunca rendido. Todo anotado, nada
+# contado. A la mañana le puse plazo obligatorio y tope de 30 dias a
+# ema.pendiente —eso impide FALSEAR el plazo—, pero nada FRENABA: un pendiente
+# vencido 28 dias no impedia un push.
+# A proposito NO lleva la excepcion «los que ya estaban vencidos no cortan»:
+# esa es la escapatoria que me puse en la puerta 27 el 09/12 y es justo lo que
+# el usuario no quiere. La unica salida es hacerlo, o cerrarlo escribiendo por
+# que no se hace. No hay una tercera.
+# Corre SIEMPRE: un plazo vence solo, sin que nadie toque un archivo.
+correr "los pendientes vencidos" control/pendientes.js node control/pendientes.js
+
 echo ""
 # UNA PUERTA SALTEADA SE DECLARA. No es verde: es que no se ejercito, y eso
 # hay que decirlo con todas las letras o "pasan todos" seria mentira.
