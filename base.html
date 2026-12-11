@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DISSAN · La base, tabla por tabla</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css?v=31">
+<link rel="stylesheet" href="css/tablero-db.css?v=5">
+<link rel="stylesheet" href="css/ventas-informe.css?v=4">
+</head>
+<body>
+
+<div id="login-wrap">
+  <div class="login-box">
+    <div class="marca">CAPA INTELIGENTE</div>
+    <h1 class="login-tit">Ingresar al panel DISSAN</h1>
+    <label class="fl">Usuario</label>
+    <input id="l-user" class="fi" autocomplete="username" spellcheck="false">
+    <label class="fl">Contraseña</label>
+    <div class="clave">
+      <input id="l-pass" class="fi" type="password" autocomplete="current-password">
+      <button type="button" class="ojo" id="l-ojo" onclick="verClave()"
+              aria-label="Mostrar la contraseña" aria-pressed="false"></button>
+    </div>
+    <button id="l-btn" class="btn" onclick="entrar()">Entrar</button>
+    <div id="l-err" class="err"></div>
+    <div class="pie">Mismo usuario y contraseña que el panel de siempre</div>
+  </div>
+</div>
+
+<div id="app" hidden data-modulo="BaseFicha">
+  <div id="shell">
+    <div id="sidebar">
+      <div class="marca">
+        <div class="marca-sistema">Capa Inteligente</div>
+        <div class="marca-pie">DISSAN</div>
+      </div>
+      <div class="marca-logos">
+        <img class="marca-logo" src="img/ema.png" alt="EMA Data Analytics">
+        <span class="marca-socio"><img src="img/macromanager.png" alt="MACROmanager Consultora"></span>
+      </div>
+      <nav id="menuLateral"></nav>
+      <div id="panelUsuario">
+        <div class="avatar" id="avatarInicial">?</div>
+        <div class="datos">
+          <div class="nombre" id="nombreUsuario">&mdash;</div>
+          <div class="rol" id="rolUsuario">&mdash;</div>
+        </div>
+        <button id="btnSalir" onclick="salir()" title="Cerrar sesion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg></button>
+      </div>
+    </div>
+
+    <div id="areaContenido">
+      <div id="topbar">
+        <div id="tituloModulo">La base, tabla por tabla</div>
+        <div id="fechaHoy"></div>
+      </div>
+      <div id="contenido">
+<!-- el id es `vtInforme` a proposito, igual que bitacora.html: las reglas de
+     `.vi-tb-caja` -overflow:auto y min-width:0, que es lo que deja que la tabla
+     se deslice ADENTRO de su caja- estan atadas a ese id en
+     css/ventas-informe.css. Con un id propio la tabla empujaba la pagina y la
+     puerta de pantallas lo corto: 871 px de scroll en el telefono, que es el
+     golpe del 10/11. -->
+<div class="db" id="vtInforme">
+
+  <div class="vi-cab">
+    <h1>La base de Tango, tabla por tabla</h1>
+    <p class="vi-bajada" id="bfBajada">Una ficha por cada tabla que se trae de Tango, con seis
+    cosas medidas y una columna que dice qué le falta. Cuando esa columna está vacía en todas, no
+    es que yo diga que está hecho: es que nada quedó sin medir.</p>
+  </div>
+
+  <details class="vi-ayuda" id="bfAyuda">
+    <summary>Qué mira cada columna, y qué NO puede decir esta pantalla (abrir / cerrar)</summary>
+    <div class="vi-ayuda-cuerpo">
+      <div>
+        <h3>Las seis cosas</h3>
+        <p><b>Filas</b> contadas con un conteo de verdad, nunca una estimación &middot;
+        <b>Qué registra</b>, en castellano &middot; <b>Campos</b> medidos y con su significado
+        escrito &middot; <b>Relaciones</b> confirmadas con su medición o declaradas &middot;
+        <b>Duplicados</b> medidos &middot; <b>Contra qué se controla</b>.</p>
+      </div>
+      <div>
+        <h3>Las tres formas de estar controlada</h3>
+        <p><b>DIRECTO</b>: hay un control que compara una cifra de esa tabla contra un papel que no
+        sale de este sistema &mdash; la contabilidad de DISSAN, la planilla del contador, el PDF del
+        proveedor, el IPC del INDEC.<br>
+        <b>INDIRECTO</b>: la tabla alimenta una cifra que sí cierra contra uno de esos papeles. Se
+        mide siguiendo la cadena, hasta cuatro pasos. <b>A tres o cuatro pasos la evidencia es más
+        débil que a uno</b>, y por eso la ficha guarda a cuántos pasos lo encontró.<br>
+        <b>DECLARADA</b>: no hay papel de afuera posible y está escrito por qué. Son maestros
+        (provincias, monedas, bancos), configuración de Tango y su auditoría interna.</p>
+      </div>
+      <div>
+        <h3>Por qué «declarada» no es «controlada»</h3>
+        <p>Compararlas contra sí mismas no sería un control: una fórmula mal planteada cierra contra
+        sí misma todas las veces que uno quiera. Donde no hay nada de afuera, lo honesto es decirlo
+        y nombrar <b>cuál sería esa fuente</b> si algún día aparece.</p>
+      </div>
+      <div>
+        <h3>«Nadie la lee» no es un defecto</h3>
+        <p>De las 598, la mayoría no las consulta ninguna pantalla ni ninguna función: es
+        funcionalidad de Tango que DISSAN no usa. Está a la vista como dato, no como pendiente. Lo
+        que sí importa es <b>cuáles lee el panel</b>, porque de esas salen las cifras.</p>
+      </div>
+      <div>
+        <h3>Lo que esta pantalla NO puede decir</h3>
+        <p>Si Tango tiene una tabla que el cargador <b>no trae</b>, acá no aparece: una lista no
+        puede decir qué no está en ella. Medido por otra vía el 11/12/2026 &mdash;las claves
+        foráneas que el cargador capturó de SQL Server&mdash;: Tango nombra <b>1.257</b> tablas, se
+        traen <b>598</b>, y de las 842 que no se traen <b>sólo 3 se usan</b>, las tres de Sueldos, y
+        las tres están declaradas. Cerrarlo del todo necesita preguntarle a SQL Server cuáles tienen
+        filas, <b>una sola vez</b>, y queda anotado con plazo.</p>
+      </div>
+      <div>
+        <h3>Bajarla</h3>
+        <p>Los botones <b>Excel</b> y <b>PDF</b> de arriba de la tabla bajan <b>exactamente lo que
+        está filtrado</b>, sin volver a consultar la base.</p>
+      </div>
+    </div>
+  </details>
+
+  <div class="db-filtros">
+    <div class="db-rej">
+      <div class="db-campo doble">
+        <label for="bfTexto">Buscar</label>
+        <input type="text" id="bfTexto" autocomplete="off"
+               placeholder="por ej. gva12, facturas, stock, auditoría…">
+      </div>
+      <div class="db-campo">
+        <label for="bfControl">Cómo se controla</label>
+        <select id="bfControl">
+          <option value="">todas</option>
+          <option value="directo">directo</option>
+          <option value="indirecto">indirecto</option>
+          <option value="declarada">declarada</option>
+          <option value="SIN NADA">sin nada</option>
+        </select>
+      </div>
+      <div class="db-campo">
+        <label for="bfQuien">Quién la usa</label>
+        <select id="bfQuien">
+          <option value="">todas</option>
+          <option value="panel">las que lee el panel</option>
+          <option value="alguna">las que lee alguna función</option>
+          <option value="nadie">las que no lee nadie</option>
+        </select>
+      </div>
+      <div class="db-campo">
+        <label for="bfFalta">Qué le falta</label>
+        <select id="bfFalta">
+          <option value="">todas</option>
+          <option value="si">sólo las que tienen algo pendiente</option>
+          <option value="no">sólo las completas</option>
+        </select>
+      </div>
+    </div>
+    <div class="db-acciones">
+      <button class="db-btn" id="bfVer">Ver</button>
+      <button class="db-btn sec" id="bfSoloPanel">Las que lee el panel</button>
+      <button class="db-btn sec" id="bfSoloFalta">Lo que falta</button>
+      <button class="db-btn sec" id="bfTodo">Todo</button>
+    </div>
+  </div>
+
+  <div id="bfEstado"></div>
+  <div id="bfCuerpo" hidden></div>
+</div>
+      </div>
+    </div>
+  </div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="js/core.js?v=26"></script>
+<script src="js/bajar-formatos.js?v=9"></script>
+<script src="js/bajar.js?v=10"></script>
+<script src="js/filas.js?v=5"></script>
+<script src="js/base.js?v=1"></script>
+</body>
+</html>

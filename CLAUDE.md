@@ -2,6 +2,99 @@
 
 ---
 
+# LA BASE ENTERA, TABLA POR TABLA — Y LA RESPUESTA ESTABA ADENTRO (11/12/2026 tarde)
+
+**ME PIDIÓ SI LA BASE ESTABA CONTROLADA AL 100% Y LE PEDÍ LA PC.** La respuesta
+estaba **adentro de la base**: `ema.clave_foranea_tango`, capturada de SQL Server
+el 19/11, nombra las tablas que Tango tiene. Medido sin su computadora: **Tango
+nombra 1.257 tablas, traemos 598, no traemos 842 — y de esas 842 se usan 3**
+(REGIMEN 46 filas, ESCOLARIDAD 10, TIPO_UNIDAD 2, las tres de Sueldos, las tres
+declaradas). *Antes de pedirle algo que depende de él, preguntarle al mapa.*
+
+**Y LO PEOR: ESO ESTABA ANOTADO EL 19/11 COMO PENDIENTE —«1.837 foráneas cuyas
+tablas no están en el espejo»— Y NO LO HIZO NADIE.** Porque lo escribí en un
+**documento**, y un documento no vence ni corta nada. La tabla `ema.pendiente`
+existe **y tiene plazo**, y tenía **6 vencidos de hasta 28 días**; a
+`examen_real_nunca_se_rindio` le puse **3.650 días** para que no venciera nunca.
+**Candado nuevo** (`ema.pendiente_con_plazo_de_verdad`): plazo obligatorio, tope
+de **30 días**, y **estirar el plazo exige escribir `por_que_no`**. Probado
+contra mí: rechazó los 3.650 y rechazó el estiramiento sin motivo. Y
+`sta20_no_carga` estaba **resuelto desde hacía días** y nadie lo había cerrado.
+
+**EL CUARTO SOBREVIVIENTE DE LA MUESTRA DE 5.000 FILAS: `minimo` y `maximo`.** Se
+remidió `llenos` el 16/11 y `distintos` el 19/11, y el rango **nunca se tocó**:
+**948 de 9.432 campos lo tenían mal**. Y peor, **`que_es` —la columna que
+`api_ia_mapa_buscar` le manda al modelo— NO LA ESCRIBE NINGUNA FUNCIÓN**: quedó
+de la medición original, con 51 campos diciendo «5000 valores distintos» y 74
+vacíos. *Arreglé las filas tres veces y nunca la fábrica.* El caso que lo muestra:
+**`gva46.estado_vto` decía «sólo PAG (pagado)» y existe PEN (pendiente)**, así
+que a *«cuánto me deben»* el modelo podía contestar que no hay nada pendiente.
+Arreglado: `ema.rango_remedido` sobre la tabla entera, `ema.que_es_de()` en **una
+sola copia**, la fábrica escribiéndolo, e identidad
+`mapa_que_es_coincide_con_lo_medido`. **Una tabla ancha no entra en una pasada**:
+se mide por pedazos de 30 columnas, o el reloj corta y se pierde la corrida
+entera. Y `min(boolean)` **no existe**: 114 tablas fallaban enteras por una
+columna booleana — se excluye y se declara.
+
+**Y MI PROPIA REMEDICIÓN PISÓ EL TAPADO DE LOS SECRETOS.** Volvió a meter en
+`ema.diccionario` el certificado y la clave privada RSA de DISSAN ante AFIP —que
+viaja al modelo—. **Lo agarró `mapa_sin_secretos`, no yo.** *Un tapado a mano se
+pisa:* ahora lo hace el trigger `ema.diccionario_tapa_lo_secreto` al momento de
+escribir, probado plantándole un token. **Y recortar a 60 caracteres NO alcanza:
+el secreto se reconoce en los primeros 20.**
+
+**LA FICHA: `ema.ficha_tabla`, UNA FILA POR TABLA Y UNA COLUMNA QUE DICE QUÉ LE
+FALTA.** Las seis mediciones ya existían **desparramadas en siete tablas** y
+nadie las podía ver juntas. Resultado medido: **598 de 598 con la ficha
+completa, 0 con algo que falta** — 598 con filas contadas, 598 con qué registra,
+**10.331 de 10.331 campos** con significado, relaciones confirmadas con su
+medición o declaradas, duplicados declarados, y **40 con control directo + 21
+indirecto + 537 declaradas con el motivo = 0 sin nada**. Identidad
+`ficha_de_cada_tabla_completa`, con las tablas que no tienen ficha sumadas: si
+Tango agrega una, **aparece sola en rojo**.
+
+**EL CONTROL INDIRECTO SE SIGUE HASTA EL FINAL DE LA CADENA, NO UN PASO.** Con un
+paso, `gva42` salía «sin control» y es falso: `gva42 → api_subdiario_ventas_v3 →
+mv_subdiario_ventas → la identidad del IVA contra la cuenta 214005`. Se recorre
+hasta 4 pasos y **se guarda a cuántos pasos lo encontró**, porque a 3 o 4 la
+evidencia es más débil que a 1.
+
+**«NADIE LA LEE» ES UN DATO, NO ALGO QUE FALTA.** Lo había puesto en la columna
+`falta` y de las 598 salían **535 con algo pendiente, 519 por ese motivo**. *Una
+columna que grita para siempre se apaga y el número deja de servir.* Medido: de
+las 598, **sólo 61 las lee el panel** y 519 no las lee nadie.
+
+**UNA LISTA DE CÓDIGOS ESCRITA A MANO, OTRA VEZ, Y ME COSTÓ UNA HORA.** Para
+controlar que lo cobrado no pase lo facturado escribí los tipos de nota de débito
+`N/D` y `DEB`. **Son SIETE** (`gva15.clase_operacion = 'ND'`: DRM DRS N/D NDE NDI
+OPM OPS) y con mi lista salían **7 falsos positivos por $589.737,82**. Es la
+falta del 14/10 con las calidades. **Los tipos de comprobante salen de `gva15`,
+nunca de mi memoria.** Y antes de eso estuve por acusar como agujero 23 facturas
+«cobradas de más»: eran notas de débito, que **aumentan** la deuda.
+
+**DOS CONTROLES NUEVOS SOBRE LA PLATA QUE LE DEBEN A DISSAN**, los dos probados
+con sus tres caras plantando el defecto en la base y restaurándolo:
+`vencimientos_suman_la_factura` (**15.834 = 15.834 al centavo**) y
+`cobro_no_pasa_lo_que_se_le_cargo` (**15.334 de 15.334**). Hasta hoy
+`cartera_clientes_cierra` controlaba **el saldo** y **nada** controlaba cómo ese
+saldo se reparte en vencimientos, que es lo que publica la pantalla de Cartera.
+
+**HALLAZGOS PARA DISSAN, declarados con pendiente:** **13 referencias de remito**
+apuntan a un comprobante de stock o un pedido que no existe (25 filas de 5.900) ·
+**103 de los 105 números** de comprobantes de venta borrados **se volvieron a
+usar**, así que buscar por número puede traer otro documento — en `gva12` el par
+(tipo, número) **sí es único**: 0 repetidos sobre 23.544.
+
+**ONCE VECES EN UN DÍA ESTUVE POR ACUSAR DE AGUJERO A ALGO QUE NO LO ERA, Y LAS
+ONCE LO FRENÓ MEDIRLO.** `gva46` «congelada en 2023» (llega a 2027) · `sta12` con
+columnas en cero que **no lee nadie** · el margen del Tablero «contaminado» por
+`sta12` (no la lee) · 105 comprobantes borrados «vivos» (0 por ID) · la cartera de
+clientes «sin control» (existe `cartera_clientes_cierra`) · las 23 facturas
+«cobradas de más». *Medir antes de hablar sigue siendo la diferencia entre un
+hallazgo y una acusación falsa.*
+
+---
+
 # EL EMBUDO SOS VOS, Y LA MEDIDA ES QUIÉN ENCUENTRA LA PRÓXIMA (11/12/2026)
 
 **Las 28 puertas corren de mi lado y le cuestan CERO atención.** Lo que consume

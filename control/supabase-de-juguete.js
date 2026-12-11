@@ -66,6 +66,13 @@
                  {clave:'Bitacora',nombre:'Bitácora',grupo:'HERRAMIENTAS DE CONTROL'},
                  {clave:'Agenda',nombre:'Agenda de Control',grupo:'HERRAMIENTAS DE CONTROL'},
                  {clave:'Seguridad',nombre:'Usuarios y Permisos',grupo:'HERRAMIENTAS DE CONTROL'},
+                 /* 11/12/2026 — la ficha de las 598 tablas. El `nombre` y el
+                    `grupo` son LOS DE `modulos`, copiados de la base y no de lo
+                    que me parezca: la puerta del alcance compara estos dos
+                    textos contra la base justamente porque el 20/11 estuvieron
+                    diez dias distintos y las puertas midieron un menu que DISSAN
+                    nunca vio. */
+                 {clave:'BaseFicha',nombre:'La base, tabla por tabla',grupo:'HERRAMIENTAS DE CONTROL'},
                  {clave:'Pruebas',nombre:'Pruebas',grupo:'HERRAMIENTAS DE CONTROL'}];
 
   /* traidos de la base el 28/10, filtro SAN JUAN 01/08-27/10/2026: hay filas CON
@@ -1376,6 +1383,66 @@
         'el codigo engancha con un articulo que Tango le da a OTRO proveedor (112): se carga a mano': 1 }
     };
   })();
+
+  /* ===== LA FICHA DE LAS 598 TABLAS DE TANGO =====              11/12/2026
+     La pantalla `base.html` muestra una fila por tabla y, al lado, LA COLUMNA
+     QUE DICE QUE LE FALTA. El caso que importa de verdad es el que tiene algo
+     pendiente, porque es el que pinta el cartel rojo y la seccion «Lo que
+     falta»: por eso el caso LLENO trae una tabla con `falta`, una sin control
+     («SIN NADA») y una que no lee nadie. Si el juguete contestara siempre
+     «todo completo», la puerta nunca veria el cartel rojo — que es el golpe
+     del 16/11 con Listas y el del 14/11 con la fila de totales. */
+  RPC['api_base_ficha_v1'] = {
+    resumen: { tablas:4, filas:265000, campos:140, ficha_completa:3,
+               con_algo_que_falta:1, control_directo:1, control_indirecto:1,
+               declaradas:1, sin_nada:1, las_lee_el_panel:2, no_las_lee_nadie:1,
+               medido_en:'11/12/2026 13:57' },
+    tablas: [
+      { tabla:'GVA12', filas:23544, campos:141,
+        que_registra:'Cabecera de los comprobantes de venta a clientes.',
+        clave:'t_comp, n_comp', relaciones:37, relacion_declarada:null, duplicados:0,
+        cols_fecha:6, fechas_viejas:23146, fechas_futuras:1,
+        como_se_controla:'directo',
+        contra_que:'ventas_2026_vs_contabilidad, iva_ventas_01_vs_contabilidad',
+        que_seria:null, la_leen:31, la_lee_el_panel:true,
+        quien_la_lee:'public.api_ventas_netas_v1, public.vista_margen_v2_oc', falta:null },
+      { tabla:'GVA42', filas:19512, campos:22,
+        que_registra:'Desglose de impuestos de cada comprobante de venta.',
+        clave:'id_gva42', relaciones:8, relacion_declarada:null, duplicados:0,
+        cols_fecha:0, fechas_viejas:0, fechas_futuras:0,
+        como_se_controla:'indirecto',
+        contra_que:'iva_ventas_01_vs_contabilidad',
+        que_seria:null, la_leen:4, la_lee_el_panel:true,
+        quien_la_lee:'public.api_subdiario_ventas_v3 (paso 1)', falta:null },
+      { tabla:'BANCO', filas:78, campos:28,
+        que_registra:'Lista maestra de bancos y entidades financieras.',
+        clave:'cod_banco', relaciones:4, relacion_declarada:null, duplicados:0,
+        cols_fecha:0, fechas_viejas:0, fechas_futuras:0,
+        como_se_controla:'declarada',
+        contra_que:'MAESTRO: su contenido ES la referencia; no hay papel de afuera contra que compararlo.',
+        que_seria:'ninguna. Si algun dia se cruza con el padron del BCRA, ahi hay fuente.',
+        la_leen:4, la_lee_el_panel:true, quien_la_lee:'public.api_tesoreria_cuentas_v2', falta:null },
+      { tabla:'UNA_TABLA_SIN_CONTROL', filas:1866, campos:9,
+        que_registra:'Caso de prueba: una tabla a la que le falta algo.',
+        clave:null, relaciones:0, relacion_declarada:null, duplicados:12,
+        cols_fecha:1, fechas_viejas:0, fechas_futuras:0,
+        como_se_controla:'SIN NADA', contra_que:null, que_seria:null,
+        la_leen:0, la_lee_el_panel:false, quien_la_lee:null,
+        falta:'12 filas repetidas sin declarar · sin relaciones confirmadas y sin declarar · sin control de afuera y sin declarar por que' }
+    ]
+  };
+
+  /* EL CASO VACIO ESCRITO A MANO (16/11): vaciar las listas anidadas no
+     alcanza, porque `resumen` es una fila de numeros sin ninguna lista
+     adentro y «sin datos» quedaria identico a «con datos». Aca el caso vacio
+     es el de una base que todavia no se midio: la pantalla tiene que decirlo,
+     no pintar ceros como si estuviera todo bien. */
+  RPC['api_base_ficha_v1_vacia'] = {
+    resumen: { tablas:0, filas:0, campos:0, ficha_completa:0, con_algo_que_falta:0,
+               control_directo:0, control_indirecto:0, declaradas:0, sin_nada:0,
+               las_lee_el_panel:0, no_las_lee_nadie:0, medido_en:null },
+    tablas: []
+  };
 
   /* LAS CLAVES, MEDIDAS Y NO ESCRITAS A MANO.                    16/11/2026
      Para que un control pueda decir "probe estas N respuestas" sin que yo

@@ -304,7 +304,12 @@ const PANTALLAS = {
      miraba ESTA lista. Un comentario que promete un control que no existe es
      peor que no tener el control, porque uno deja de mirar. */
   VentasDetalle:    { archivo: 'ventas-detalle.html',    rotulo: 'Detalle de Ventas' },
-  DashboardVentas:  { archivo: 'dashboard-ventas.html',  rotulo: 'Dashboard de ventas' }
+  DashboardVentas:  { archivo: 'dashboard-ventas.html',  rotulo: 'Dashboard de ventas' },
+  /* 11/12/2026 — la ficha de las 598 tablas de Tango, con la columna que dice
+     que le falta a cada una. Se agrega ACA y en `modulos` en el mismo
+     movimiento: esta lista es a mano y se queda corta sin avisar, y el 20/11
+     eso le dibujo a anibal un renglon apagado con un aviso que ni era cierto. */
+  BaseFicha:        { archivo: 'base.html',              rotulo: 'La base, tabla por tabla' }
 };
 
 let MI_ROL = '', EMAIL_ENTRO = '';
