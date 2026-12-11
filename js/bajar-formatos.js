@@ -541,9 +541,46 @@ function bajarAnchoTexto(s, pt){
   return a * pt / 1000;
 }
 function bajarRecortar(s, pt, max){
-  var t = bajarPdfTexto(s);
+  var completo = bajarPdfTexto(s);
+  var t = completo;
   if (bajarAnchoTexto(t, pt) <= max) return t;
   while (t.length > 1 && bajarAnchoTexto(t + '...', pt) > max) t = t.slice(0, -1);
+
+  /* UN CODIGO CORTADO SE LEE COMO OTRO CODIGO.                  11/12/2026
+     Lo encontro la puerta del PDF el primer dia que llego a mirar la tabla de
+     ordenes de compra del Margen: hasta hoy el juguete no tenia respuesta para
+     api_oc_pedido_reporte, asi que NINGUNA puerta habia abierto nunca esa
+     grilla con datos —el golpe del 10/11 con el Tablero, vivo en otra
+     pantalla—. La descripcion «Picc intracraneal 1104B Dual Port 20GA» salia
+     cortada terminando en «1104...», y eso rompe la promesa que este mismo
+     archivo escribe en el subtitulo: «los numeros, las fechas y los codigos
+     estan enteros». 1104B es un codigo metido adentro de un texto, y medio
+     codigo se lee como otro codigo — la misma clase que $3.549.541.33 del
+     14/10 y que «IVA 2...» del 14/11.
+     Robarle ancho a los numeros para que el texto entre seria cambiar un
+     defecto por otro (14/11), asi que lo que se hace es retroceder.
+     Y LA PRIMERA VERSION DE ESTE ARREGLO QUEDO CORTA, lo encontro su propio
+     test: miraba si el corte habia caido ADENTRO de la palabra, y da igual.
+     «Bolsa 11045 2p/cv Light 70mm» recortada justo en el espacio sale
+     «Bolsa 11045...», donde 11045 esta COMPLETO — y el que lo lee no tiene
+     forma de saberlo: lee un numero que sigue. Asi que la regla no es «no
+     cortar adentro de una palabra con digitos» sino LA ULTIMA PALABRA ANTES
+     DE LOS PUNTOS NO PUEDE TENER DIGITOS, y se retrocede palabra por palabra
+     hasta que no los tenga. Se pierde texto —y el subtitulo ya manda al Excel,
+     que lo trae completo—; no se publica media cifra.
+     LO QUE ESTO NO ARREGLA, declarado: si la celda es UNA SOLA palabra larga
+     con digitos no hay a donde retroceder, y ahi sigue saliendo cortada. Esa
+     columna tiene que declararse como codigo para que se lleve su ancho. */
+  /* Y EL RECORTE PUEDE DEJAR UN ESPACIO ANTES DE LOS PUNTOS, asi que «la
+     ultima palabra» era la cadena vacia y el bucle no retrocedia nunca:
+     «Picc intracraneal 1104B ...» pasaba igual. Se le saca el espacio
+     primero, y despues de cada retroceso. Lo encontro el mismo test. */
+  t = t.replace(/\s+$/, '');
+  var ult = t.lastIndexOf(' ');
+  while (ult > 0 && /[0-9]/.test(t.slice(ult + 1))){
+    t = t.slice(0, ult).replace(/\s+$/, '');
+    ult = t.lastIndexOf(' ');
+  }
   return t + '...';
 }
 
