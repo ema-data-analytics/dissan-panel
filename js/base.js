@@ -173,18 +173,33 @@ function bfDibujar(ms){
   /* ---- la grilla ---- */
   h.push('<div class="vi-sec"><h2>Ficha de cada tabla' +
          '<small> &middot; primero las que lee el panel, después por tamaño</small></h2></div>');
+  /* EL AVISO DICE QUE BAJA Y QUE NO.                             11/12/2026
+     Tres columnas de esta grilla son texto largo —«Qué registra», «Contra qué,
+     o por qué no» y «Quién la lee»— y van marcadas `data-no-baja`: se ven en la
+     pantalla y NO entran al Excel ni al PDF. El motivo es medido, no estético:
+     la puerta del archivo bajado cortó el push porque en el PDF
+     «iva_ventas_01_vs_contabilidad» salía recortada con puntos suspensivos, y
+     lleva dígitos, así que se lee como un número cortado. La regla de la casa es
+     del 14/10: AL NÚMERO NUNCA SE LE CORTA. Y el aviso tiene que decirlo, o es
+     el defecto del 16/11 — el pie prometiendo un Excel que la grilla no tiene. */
   h.push('<p class="vi-nota">Los botones <b>Excel</b> y <b>PDF</b> de arriba de la tabla bajan ' +
-         '<b>exactamente esto</b>, con los filtros puestos y sin volver a consultar la base.</p>');
+         '<b>lo que está filtrado</b>, sin volver a consultar la base. <b>Tres columnas no ' +
+         'bajan</b> —«Qué registra», «Contra qué, o por qué no» y «Quién la lee»—: son textos ' +
+         'largos y en el PDF salían recortadas con puntos suspensivos, y un texto recortado que ' +
+         'tiene números se lee como un número cortado. Ésas se leen <b>acá</b>.</p>');
 
   if (!filas.length){
     h.push('<p class="vi-nota"><b>Ninguna tabla entra en esos filtros.</b> Probá sin el texto o ' +
            'poniendo «todas» en los desplegables. No es que no haya datos: es el filtro.</p>');
   } else {
     h.push('<div class="vi-tb-caja"><table><thead><tr>' +
-           '<th>Tabla</th><th>Filas</th><th>Campos</th><th>Qué registra</th>' +
+           '<th>Tabla</th><th>Filas</th><th>Campos</th>' +
+           '<th data-no-baja>Qué registra</th>' +
            '<th>Relaciones</th><th>Duplicados</th>' +
-           '<th>Cómo se controla</th><th>Contra qué, o por qué no</th>' +
-           '<th>Quién la lee</th><th>Qué le falta</th>' +
+           '<th>Cómo se controla</th>' +
+           '<th data-no-baja>Contra qué, o por qué no</th>' +
+           '<th data-no-baja>Quién la lee</th>' +
+           '<th>Qué le falta</th>' +
            '</tr></thead><tbody>');
     for (var i = 0; i < filas.length; i++){
       var t = filas[i];
