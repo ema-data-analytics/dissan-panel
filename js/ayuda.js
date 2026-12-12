@@ -512,6 +512,52 @@ function ayTerminar2(pregunta, r){
   ayAjustar();
   ayPedirLectura(AY.item);
   ayControlarCifras(AY.item);
+  ayAnotarPregunta(pregunta, r);
+}
+
+/* =====================================================================
+   CADA PREGUNTA DEJA SU FILA                               12/12/2026
+   =====================================================================
+   `ayuda.registro` no se escribia desde el 12/11 a las 19:36. Medido hoy:
+   0 filas en siete dias. Un mes sin saber que se pregunto, que costo, ni
+   cuales se contestaron mal — y la revision semanal de la Ayuda se arma
+   JUSTO con esa tabla, asi que venia informando sobre la nada.
+
+   Lo anotaba la Edge Function vieja; el circuito nuevo (preguntar5) no lo
+   hace, y nadie lo noto porque nada medía que la tabla creciera. Lo anota
+   el panel, que es el que tiene todo en la mano cuando termina: la
+   pregunta, el origen, los tokens, los milisegundos y la consulta.
+
+   TRES FRENOS, porque esto corre en la maquina del usuario:
+     · va al final, despues de pintar, asi que no demora la respuesta;
+     · si falla SE TRAGA EN SILENCIO — un registro que rompe la pantalla
+       que vigila es peor que no tenerlo (misma regla que el aviso en vivo
+       de core.js, 10/11). Y JUSTAMENTE POR ESO va por AY_RPC y no por
+       `rpc`: la primera version llamaba a `rpc`, que en esta pantalla no
+       existe, y el try/catch se habria comido el ReferenceError — el
+       registro seguia vacio y desde afuera se veia arreglado. Un freno que
+       tapa errores tapa tambien los mios;
+     · no inventa el costo: si la respuesta no dice con que modelo se
+       contesto, el precio queda NULO y se guardan los tokens igual. Un
+       numero medido sin precio es util; un precio supuesto no (22/10).
+   ===================================================================== */
+function ayAnotarPregunta(pregunta, r){
+  try {
+    r = r || {};
+    var tk = r.tokens || {};
+    AY_RPC('api_ayuda_anotar_v1', {
+      p_pregunta: String(pregunta || '').slice(0, 500),
+      p_origen:   String(r.origen || '?'),
+      p_ok:       r.ok !== false,
+      p_modelo:   r.modelo || null,
+      p_in:       Number(tk.entrada || 0),
+      p_out:      Number(tk.salida  || 0),
+      p_ms:       (r.ms == null ? null : Math.round(Number(r.ms))),
+      p_filas:    (r.datos && r.datos.length != null) ? r.datos.length : null,
+      p_motivo:   r.ok === false ? String(r.respuesta || r.origen || '').slice(0, 300) : null,
+      p_sql:      r.sql ? String(r.sql).slice(0, 4000) : null
+    }).catch(function(){ /* en silencio, a proposito */ });
+  } catch (e){ /* en silencio, a proposito */ }
 }
 
 /* =====================================================================

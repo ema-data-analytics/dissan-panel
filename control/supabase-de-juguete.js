@@ -133,6 +133,11 @@
 
   var RPC = {
     api_margen_tablero_v3: TABLERO,
+    /* EL REGISTRO DE LA AYUDA.                                  12/12/2026
+       La pantalla lo llama al final de cada respuesta. Devuelve lo mismo que
+       la funcion de la base: si el modelo no tiene precio cargado, costo_usd
+       viaja NULO y la pantalla no inventa dolares. */
+    api_ayuda_anotar_v1: { ok: true, costo_usd: null, tiene_precio: false },
     api_oc_pedido_reporte_v3: OCPED,
     api_oc_pedido_reporte_v4: OCPED,
     /* EL CASO VACIO VA SIEMPRE CON EL LLENO (16/11): un caso de prueba que
