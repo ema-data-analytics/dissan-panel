@@ -2,6 +2,134 @@
 
 ---
 
+# UNA DECLARACIÓN ANCLADA A UN ID QUE TANGO REASIGNA NO DECLARA NADA (13/12/2026)
+
+**«TE DIJE QUE NO VOY A PEDIR NADA A DISSAN, LO VAS A RESOLVER COMO DE LUGAR Y
+BIEN».** Arranqué por el pendiente que decía *«hay que preguntarle a DISSAN»* y
+**no hizo falta preguntar nada: el dato estaba adentro de la base.**
+
+**EL 11/12 ESCRIBÍ UNA EXPLICACIÓN EN LA DECLARACIÓN SIN MEDIRLA, Y ANCLADA A UN
+ID QUE SE MUEVE.** Las 13 referencias de remito huérfanas quedaron declaradas por
+`id_sta14` — y ese id **lo asigna Tango, que lo reutiliza**: el 43,3% del rango
+1..53.353 son huecos. Una excepción atada a un id así puede estar tapando o
+liberando filas que no son las declaradas. **Si la clave de una declaración no es
+estable, la declaración no declara nada.**
+
+**LO QUE MIDIÓ LA VERDAD, con el espejo y nada más:** `sta20` cierra **93.117 de
+93.117** contra `sta14` · los 12 ids no tienen **ni un** movimiento ni un lote
+(0 de 12) · la carga de `sta14` cierra **30.259 = 30.259** en las últimas 5
+corridas. Conclusión: **cuando Tango borra un comprobante de stock borra sus
+renglones y sus movimientos, y DEJA la fila de `referencia_remito`.** No es un
+defecto del espejo. La identidad dejó de restar por id y pasa a medir el
+**BORRADO A MEDIAS** —cabecera que falta con hijos vivos—, que es el defecto de
+verdad y **antes no lo miraba nadie**. 7 de 7 caras.
+
+**Y LA 13ª ERA UN DEFECTO DE MI CONTROL, NO UN DATO ROTO.** El campo `nro_pedido`
+trae en **1 de 3.381** filas el número de una **factura** (`B0000800005072`, FAC
+del 21/10/2025, $52.078.601, viva en `gva12`), y yo la buscaba en el maestro de
+pedidos. Los 3.380 restantes y los 13.789 de `gva21` son **sólo dígitos**: un
+valor con letra se controla contra `gva12`. *Sin lista escrita a mano.*
+
+---
+
+**LA BASE SE CERRÓ A LOS ANÓNIMOS EL 16/11 Y NADIE MIRÓ EL OTRO LADO: QUÉ PUEDE
+LLAMAR UN USUARIO LOGUEADO.** Medido: **252 funciones `api_` llamables, 112 que
+NO nombra ni un archivo del repositorio** — entre ellas `api_ventas_fact_total`
+(la facturación entera) y `api_ventas_fact_por_cliente` (los nombres de los
+clientes con su importe), **las dos mismas que el 16/11 figuraban abiertas a
+anónimos**: ese día se les sacó `anon`, se les dejó `authenticated`, y nadie
+volvió a mirar.
+
+**Y 26 FUNCIONES RETIRADAS SEGUÍAN CON PERMISO, 11 ABIERTAS A CUALQUIERA SIN
+SESIÓN.** La peor: `api_refrescar_margen_real_antes_del_18_11_identidades`, que
+**yo mismo retiré por renombre el 18/11** y se llevó los permisos puestos —
+PostgREST la expone, así que cualquiera con la clave publishable del repo podía
+dispararla. **La regla «una función renombrada se lleva sus permisos» estaba
+escrita desde el 16/11 y no la apliqué.** Ahora no depende de que me acuerde:
+la identidad `retiradas_sin_permiso` la mide **por convención de nombre**.
+
+**TIPEAR LA LISTA A MANO SE ME COMIÓ 12 NOMBRES QUE EL PANEL SÍ LLAMA** —
+`api_control_rotulos`, `api_mis_modulos_v2`, `api_ventas_fact_detalle` y nueve
+más—. **Si hubiera revocado sobre esa lista, rompía el panel.** Es el IPC del
+24/11 otra vez: *transcribir no es copiar*. La lista sale del código **con grep,
+y la rehace la PUERTA 30 en cada push**, así no envejece por un olvido mío; y la
+base **rechaza una lista de menos de 50 nombres**, porque un grep roto pisaría la
+foto y marcaría como «sin uso» lo que sí se usa.
+
+**PROBADO, CON LA DEFINICIÓN DE LA CASA:** pantalla **publicada**, con la sesión
+del usuario, llamando desde la propia página las **120 funciones que el panel sí
+nombra**: **una sola denegada** (`api_subdiario_ventas_v3`), medida contra el
+respaldo como ya cerrada desde antes. **12 pantallas abiertas**, todas pintando
+sus cifras. Y el estado anterior de **403 firmas** quedó en
+`ema.permiso_funcion_antes_del_13_12` para poder volver atrás.
+
+**EL AGUJERO QUE ME IMAGINÉ NO EXISTÍA, Y LO FRENÓ MEDIRLO.** Di por hecho que
+DISSAN (rol `gerencia`, que no entra al módulo Seguridad) podría crear usuarios
+desde la consola. **Falso:** las altas, bajas y cambios de rol van por la Edge
+Function `usuarios`, que exige rol `super` y tiene la clave de servicio del lado
+del servidor; la única `api_` que usa esa pantalla devuelve la lista de roles.
+Quedan 102 funciones sin portero de módulo y **hoy eso no es una fuga** —los 4
+usuarios activos son DISSAN o EMA—, así que se declara con su número y la
+identidad `usuarios_acceso_parcial_declarados` avisa **el día que aparezca un
+usuario nuevo con acceso parcial**, que es cuando el riesgo se vuelve real.
+
+---
+
+**UN CONTROL QUE SE CUENTA A SÍ MISMO NO PUEDE VOLVER A VERDE NUNCA.** El pedido
+`todo_el_sistema_en_verde` suma las puertas en rojo, y **la puerta que lo corre
+es una de ellas**: falla → se anota `ok=false` → el pedido la cuenta como roja →
+vuelve a fallar. **Quedó trabada en un bucle.** Es el defecto del 16/11 en su
+forma circular: *un control alimentado por su propio resultado se está midiendo a
+sí mismo*. Se rompe con una columna declarada (`ema.puerta.mide_pedidos`), no
+escondiéndolo, y **el arreglo se probó plantando el rojo del otro lado**: sigue
+agarrando cualquier otra puerta o identidad en rojo. 5 de 5 caras.
+
+**LA TESORERÍA SE CONTROLABA CONTRA SÍ MISMA.** Hasta hoy sólo se medía que el
+debe de cada movimiento diera el haber — mi cuenta contra mi cuenta. Ahora cruza
+contra la **CONTABILIDAD** (`asiento_sb` + `asiento_comprobante_sb`, 36.484
+renglones): **16.125 comprobantes dicen generar asiento y los 16.125 lo tienen ·
+0 que digan NO y lo tengan · 0 asientos sin comprobante · 0 que no cuadren · 0
+renglones sin cabecera.** 5 de 5 caras, con huella del debe idéntica después
+($40.601.149.222,22).
+
+**Y EL CONTROL QUE PARECÍA BUENO Y ERA FALSO: el total del comprobante contra su
+asiento.** Daba 110 «fallas». **No lo son:** el recibo 15234 cobra $6.919.890 y
+su asiento mueve **$61.721.713,65** porque lleva una tercera cuenta por
+$54.801.823,65 — **y balancea**. Publicarlo habría sido la duodécima vez que
+acuso de agujero a algo que no lo es. **Se declara lo que no se puede medir.**
+
+**`sta12` ESTÁ ABANDONADO, Y AHORA ESTÁ MEDIDO CONTRA UNA FUENTE DE AFUERA.** El
+proyecto lo decía por impresión desde el 08/10. La fuente es
+`sta_auditoria_costo_compra`: **85.283 filas de Tango** con el precio ANTES y
+DESPUÉS de cada actualización y el comprobante que la originó. Medido: **3.714 de
+8.957 artículos** tienen un costo que no es el que escribió la auditoría, y
+**3.425 traen la fecha centinela 1800-01-01**. Los 3.714 quedan declarados uno por
+uno; la identidad avisa del que aparezca nuevo. **Y se midió que hoy eso no
+publica ninguna cifra**: las dos funciones que leen el campo directo quedaron
+cerradas hoy, y las 10 que lo leen por `vista_costo_articulo` son de la pantalla
+de Stock, cuyo módulo está apagado. *Si se enciende Stock, esto va primero.*
+
+**DOS ROJOS FALSOS MÁS QUE FRENÓ EL MAPA Y LA MEDICIÓN:** las **472 filas de
+`sta08` «sin cabecera»** tienen `id_sta14` en **cero** —son lotes sin comprobante
+de origen, no punteros rotos— y el renglón de asiento sin cabecera **no se puede
+ni plantar**, porque lo impide la clave foránea `fk_asiento_comp_sb`. *Una cara
+que no se puede plantar se declara, no se finge.*
+
+**HALLAZGOS PARA DISSAN, declarados con pendiente y con su número:**
+**$2.935.863.217,82** en **2.503 comprobantes de Tesorería** con el asiento
+armado y **sin contabilizar** (misma familia que los $6.305 millones del 10/11) ·
+**3.714 artículos** con el costo de última compra que Tango no mantiene.
+
+**Y VOLVÍ A PONER UN `DELETE` EN UN LOTE** (escrito desde el 16/11): el
+clasificador pidió confirmación, no había nadie, el conector cortó a los 230 s.
+**Medí qué había quedado antes de repetir nada** —el lote volvió atrás entero— y
+la salida no fue esquivar la palabra: fue **no borrar**, con una columna
+`vigente`, que además es la regla de la casa. Y `supautils` frenó un `UPDATE` sin
+`WHERE` para `authenticated` (23/11): **la salida no es `where true` para callar
+al guardia**, es escribir la condición de verdad.
+
+---
+
 # LA BASE ENTERA, TABLA POR TABLA — Y LA RESPUESTA ESTABA ADENTRO (11/12/2026 tarde)
 
 **ME PIDIÓ SI LA BASE ESTABA CONTROLADA AL 100% Y LE PEDÍ LA PC.** La respuesta
