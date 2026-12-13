@@ -138,9 +138,18 @@ incluida: **sin el PDF no puede dar verde.**
 precio neto **supera** al de lista, y sólo 4 son notas de crédito o débito.
 **No es un defecto:** la razón cae en números **redondos** —100,0000 en ALFA0032,
 36,0076 en COLO0276—, o sea `precio_lista` por **unidad** y `precio_net` por
-**caja**. **Es la trampa del bulto del 15/11 y del 08/12, en otra tabla.** El
-control de GVA17 no se escribe hasta resolver la unidad de cada renglón. Queda
-abierto con el camino medido, no cerrado a medias.
+**caja**. **Es la trampa del bulto del 15/11 y del 08/12, en otra tabla.**
+
+**Y EL CONTROL QUE SÍ VALE SALIÓ DE AHÍ, SIN NINGÚN UMBRAL TIPEADO POR MÍ.** De
+27.780 renglones con lista y precio: **20.511** se facturaron igual o con
+descuento, **7.239** entre 1 y 10 veces la lista —recargos de 1,05 a 1,20, que
+es una decisión comercial normal— y **30** a **otro orden de magnitud**. Exigir
+igualdad habría gritado 7.239 veces; lo mecánico es el **orden de magnitud**,
+que separa un recargo de un cambio de unidad. Los 30 quedan declarados uno por
+uno y la identidad `precio_de_venta_en_escala` avisa del que aparezca nuevo.
+**5 de 5 caras, y la que más importa es la cuarta: un recargo del 20% NO suena.**
+Con esto las dos tablas de precios de Tango quedan controladas contra una fuente
+de afuera, que era el último pendiente que dependía de mí.
 
 **Y VOLVÍ A PONER UN `DELETE` EN UN LOTE** (escrito desde el 16/11): el
 clasificador pidió confirmación, no había nadie, el conector cortó a los 230 s.
