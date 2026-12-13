@@ -120,6 +120,28 @@ que no se puede plantar se declara, no se finge.*
 armado y **sin contabilizar** (misma familia que los $6.305 millones del 10/11) ·
 **3.714 artículos** con el costo de última compra que Tango no mantiene.
 
+**EL PDF DEL PROVEEDOR SÍ CONTROLA LO QUE TANGO TIENE CARGADO, Y LO ENCONTRÉ
+MIDIENDO UN CASO QUE PARECÍA UN DESASTRE.** `cpa44` contra el PDF de COLOPLAST
+daba **245 de 245 mal**. No lo era: la razón entre los dos es **exactamente
+0,7200** en los 245 —el descuento de DISSAN con ese proveedor— y **0,72 × las
+unidades de la caja** en los de bulto. O sea que `cpa44` **es** el precio del PDF.
+De ahí sale el control que faltaba desde el 10/12, cuando el archivo salió seis
+semanas con el precio equivocado y **lo encontró DISSAN, no un control**: todos
+los artículos de una lista tienen que estar cargados con **la misma razón** contra
+el PDF, y el que se aparta grita. **El umbral no lo tipeo yo: la razón sale de los
+propios datos** (la más frecuente de la lista), así que si DISSAN renegocia el
+descuento la identidad sigue en verde sola. 4 de 4 caras, con la guarda del 15/11
+incluida: **sin el PDF no puede dar verde.**
+
+**Y GVA17 ME FRENÓ UNA ALARMA FALSA DE 7.269 RENGLONES.** `gva53` guarda
+`precio_lista` por renglón, así que la comparación parecía directa: 7.269 donde el
+precio neto **supera** al de lista, y sólo 4 son notas de crédito o débito.
+**No es un defecto:** la razón cae en números **redondos** —100,0000 en ALFA0032,
+36,0076 en COLO0276—, o sea `precio_lista` por **unidad** y `precio_net` por
+**caja**. **Es la trampa del bulto del 15/11 y del 08/12, en otra tabla.** El
+control de GVA17 no se escribe hasta resolver la unidad de cada renglón. Queda
+abierto con el camino medido, no cerrado a medias.
+
 **Y VOLVÍ A PONER UN `DELETE` EN UN LOTE** (escrito desde el 16/11): el
 clasificador pidió confirmación, no había nadie, el conector cortó a los 230 s.
 **Medí qué había quedado antes de repetir nada** —el lote volvió atrás entero— y
