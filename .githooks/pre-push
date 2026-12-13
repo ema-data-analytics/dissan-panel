@@ -341,6 +341,22 @@ correr "toda salida dice contra que" control/salidas.js node control/salidas.js
 # Corre SIEMPRE: un plazo vence solo, sin que nadie toque un archivo.
 correr "los pendientes vencidos" control/pendientes.js node control/pendientes.js
 
+# PUERTA 30 — LO QUE NO USA NADIE NO QUEDA LLAMABLE.          13/12/2026
+# El 16/11 se cerro la base a los ANONIMOS: de 667 tablas y 170 funciones que
+# podia leer cualquiera con la clave publishable del repositorio —que GitHub
+# Pages sirve publico— se paso a 0 y 0. El otro lado no lo miro nadie: que
+# puede llamar un usuario LOGUEADO cualquiera. Medido el 13/12: de 252
+# funciones api_ llamables, 112 no las nombraba NI UN archivo del repositorio,
+# entre ellas api_ventas_fact_total (la facturacion entera) y
+# api_ventas_fact_por_cliente (los nombres de los clientes con su importe).
+# Y 26 funciones RETIRADAS seguian con permiso —11 de ellas abiertas a
+# anonimos— porque retirar por renombre se lleva los permisos puestos (16/11).
+# La foto del repositorio la rehace ESTA puerta en cada push, con grep, asi
+# que no envejece y la identidad no puede gritar en falso por un olvido mio.
+# Corre SIEMPRE: el default ACL de Supabase repone permisos de fabrica, asi
+# que esto se puede abrir solo sin que nadie toque un archivo.
+correr "las api sin uso"  control/apis.js       node control/apis.js
+
 echo ""
 # UNA PUERTA SALTEADA SE DECLARA. No es verde: es que no se ejercito, y eso
 # hay que decirlo con todas las letras o "pasan todos" seria mentira.
