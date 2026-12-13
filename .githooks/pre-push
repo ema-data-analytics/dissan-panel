@@ -26,6 +26,39 @@
 set -u
 cd "$(git rev-parse --show-toplevel)" || exit 1
 
+# =====================================================================
+# UN SOLO PUSH A LA VEZ, Y NADIE TOCA EL ARBOL MIENTRAS CORREN.  13/12/2026
+# =====================================================================
+# Esto son DOS cagadas mias del 11/12, las dos ya escritas y las dos
+# repetidas igual, porque eran promesas sobre mi conducta y no un freno:
+#   · lance un segundo push con el primero corriendo -> TRES puertas
+#     reventaron con EADDRINUSE (8099, 8218, 8237), tres fallas FALSAS
+#     y 25 minutos perdidos;
+#   · edite control/pantallas.js con el push corriendo -> las primeras
+#     puertas midieron el archivo viejo y las ultimas el nuevo, o sea
+#     que la medicion quedo partida al medio.
+# Ahora no depende de que me acuerde. El lock lleva el PID adentro: si
+# el proceso que lo dejo ya murio (una corrida que se corto), se pisa
+# solo, asi que un lock huerfano no traba el repositorio para siempre.
+LOCK=".git/pre-push.corriendo"
+if [ -f "$LOCK" ]; then
+  VIEJO="$(cat "$LOCK" 2>/dev/null || echo 0)"
+  if [ -n "$VIEJO" ] && kill -0 "$VIEJO" 2>/dev/null; then
+    echo "pre-push: YA HAY UN PUSH CORRIENDO (pid $VIEJO)."
+    echo "          Dos corridas se pelean los puertos locales y las puertas"
+    echo "          revientan con EADDRINUSE: son fallas FALSAS. Espera a que"
+    echo "          termine, o si quedo colgado: kill $VIEJO"
+    exit 1
+  fi
+  echo "pre-push: habia un lock de una corrida que ya murio (pid $VIEJO). Se pisa."
+fi
+echo $$ > "$LOCK"
+# La huella del arbol ANTES de medir. Si cambia durante la corrida, lo
+# medido no es lo que se sube, y eso se dice en vez de pasar en silencio.
+ARBOL_ANTES="$(git status --porcelain=v1 2>/dev/null | sort | md5sum | cut -d' ' -f1)"
+limpiar_lock() { rm -f "$LOCK"; }
+trap limpiar_lock EXIT INT TERM
+
 FALLARON=""
 PASARON=""
 SALTEADAS=""
@@ -358,6 +391,18 @@ correr "los pendientes vencidos" control/pendientes.js node control/pendientes.j
 correr "las api sin uso"  control/apis.js       node control/apis.js
 
 echo ""
+# EL ARBOL NO SE TOCA MIENTRAS LAS PUERTAS MIDEN (11/12: edite un archivo
+# con el push corriendo y la medicion quedo partida al medio). Si cambio,
+# lo medido NO es lo que se sube, y eso corta.
+ARBOL_DESPUES="$(git status --porcelain=v1 2>/dev/null | sort | md5sum | cut -d' ' -f1)"
+if [ "$ARBOL_ANTES" != "$ARBOL_DESPUES" ]; then
+  echo "pre-push: EL ARBOL CAMBIO MIENTRAS LAS PUERTAS MEDIAN."
+  echo "          Las primeras midieron una version y las ultimas otra, asi que"
+  echo "          lo que dicen NO es sobre lo que se esta por subir. Volve a"
+  echo "          pushear sin tocar nada hasta que termine."
+  exit 1
+fi
+
 # UNA PUERTA SALTEADA SE DECLARA. No es verde: es que no se ejercito, y eso
 # hay que decirlo con todas las letras o "pasan todos" seria mentira.
 if [ -n "$SALTEADAS" ]; then
