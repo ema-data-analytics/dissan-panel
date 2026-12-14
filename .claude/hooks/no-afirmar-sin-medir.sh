@@ -89,6 +89,12 @@ FIN
   exit 0
 fi
 
+#  Y DEJA RASTRO. 14/12: lo registre en ema.puerta y el pedido
+#  todo_el_sistema_en_verde lo conto en rojo con razon -- «NUNCA CORRIO». Un
+#  control que no se anota no se puede verificar: es el 08/12, cuando la unica
+#  identidad que miraba el precio estaba creada, activa y nunca habia corrido
+#  una sola vez. Se anota cada vez que tiene algo que mirar; si yo no afirmo
+#  nada no se anota, y eso tambien es la verdad.
 MEDICIONES="$(NODE_USE_ENV_PROXY=1 timeout 25 node -e '
 const S=require("./control/sesion");
 const BASE="https://hwgfmpvszdohnzqtwscw.supabase.co";
@@ -99,7 +105,15 @@ const BASE="https://hwgfmpvszdohnzqtwscw.supabase.co";
   if(!r.ok){ process.stdout.write("ERROR "+r.status); return; }
   const j=await r.json();
   const f=Array.isArray(j)?j[0]:j;
-  process.stdout.write(String(f && f.total!=null ? f.total : "ERROR") + "|" + String((f&&f.detalle)||""));
+  const total = f && f.total!=null ? Number(f.total) : null;
+  if (total!==null){
+    try {
+      await fetch(BASE+"/rest/v1/rpc/api_anotar_hook_v1", {method:"POST",headers:h,
+        body:JSON.stringify({p_afirme:true, p_midio:total, p_bloqueo:(total===0),
+          p_detalle:String((f&&f.detalle)||"")})});
+    } catch(e){ /* el aviso no puede romper el hook */ }
+  }
+  process.stdout.write(String(total!==null ? total : "ERROR") + "|" + String((f&&f.detalle)||""));
 })().catch(e=>process.stdout.write("ERROR "+String(e.message||e).slice(0,80)));
 ' 2>/dev/null || echo "ERROR sin salida")"
 

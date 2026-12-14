@@ -1,5 +1,5 @@
 /* =====================================================================
-   MIS CAGADAS — el numero que el usuario mira sin preguntarme
+   CONTROL DE CALIDAD — el numero que el usuario mira sin preguntarme
                                                             14/12/2026
    =====================================================================
    Pedido por el usuario, textual: «COMO MIERDA VOY A HACER, COMO VOY A
@@ -59,8 +59,8 @@ function calcular(){
 
   var t0 = Date.now();
   Promise.all([
-    rpcTodo('api_mis_cagadas_v1', {}),
-    rpcTodo('api_familias_de_cagada_v1', {})
+    rpcTodo('api_control_calidad_v1', {}),
+    rpcTodo('api_control_calidad_familias_v1', {})
   ]).then(function(r){
     cgDibujar(r[0].data || [], r[1].data || [], Date.now() - t0);
   }).catch(function(e){
