@@ -162,8 +162,19 @@ async function main(){
     console.log('');
     console.log('  temas abiertos (no cortan, son trabajo en curso):');
     for (const t of temas){
+      /* El veredicto lo da la BASE, no esta cuenta: api_probado_v1 es la
+         unica que puede escribir la palabra SI, y lo hace solo cuando no
+         queda un caso sin medir. Preguntarselo aca es lo que hace que la
+         puerta no pueda tener su propia opinion sobre si algo esta probado. */
+      let v = '';
+      try {
+        const r = await rpc('api_probado_v1', { p_tema: t.tema });
+        const f = Array.isArray(r) ? r[0] : r;
+        v = (f && f.veredicto) || '';
+      } catch (e){ v = 'no se pudo preguntar: ' + e.message; }
       console.log('   · ' + t.tema + ' — ' + t.total + ' casos, ' + t.sin_medir +
                   ' sin medir, ' + t.fallados + ' fallados  [' + t.abierto_hace_horas + ' h]');
+      console.log('       ' + v);
     }
     midio.push(temas.length + ' temas abiertos');
   }

@@ -113,25 +113,18 @@ function pintarCaras(titulo, filas){
 async function main(){
   console.log('=== ' + CONTROL + ' (puerta 30) ===');
 
-  /* 1. LAS CARAS PRIMERO. Si las identidades no distinguen limpio de roto,
-        lo que digan despues no vale nada. */
-  let ok = true;
-  try {
-    ok = pintarCaras('arnes de api_sin_uso_sin_permiso', await rpc('api_caras_v1', { p_cual: 'api_sin_uso' })) && ok;
-    ok = pintarCaras('arnes de los permisos',            await rpc('api_caras_v1', { p_cual: 'permisos'   })) && ok;
-  } catch (e){
-    console.log('NO SE PUDO CORRER EL ARNES: ' + e.message);
-    console.log('No medido no es limpio: el push se corta.');
-    console.log('midio: NO SE PUDO correr api_caras_v1 — ' + e.message);
-    process.exit(1);
-  }
-  if (!ok){
-    console.log('LA PUERTA ESTA CIEGA: una cara no dio lo que tenia que dar.');
-    console.log('midio: el arnes de las identidades FALLO');
-    process.exit(1);
-  }
-
-  /* 2. LA FOTO DEL REPOSITORIO, sacada del codigo en esta misma corrida. */
+  /* 1. LA FOTO DEL REPOSITORIO VA PRIMERO, Y ESO LO ENCONTRO LA PUERTA
+        CORTANDO MAL EL 13/12 A LA NOCHE. Tenia el arnes arriba, y el arnes
+        de api_sin_uso_sin_permiso mide contra la foto: con la foto del push
+        ANTERIOR, cada funcion api_ creada en ESTE commit cuenta como «no la
+        nombra nadie». La cara «1. limpio» dio 2 en vez de 0 —las dos
+        funciones nuevas de la puerta 31— y la puerta se declaro ciega
+        teniendo razon la base. Es el mismo defecto que ya mordio el 15/11 y
+        el 16/11: un control que compara contra una FOTO VIEJA da un
+        veredicto sobre algo que ya no existe. La foto se rehace antes, y
+        recien entonces el arnes mide. El arnes del grep sigue yendo primero
+        que la foto, porque es el que prueba que una lista corta no la pueda
+        pisar. */
   let nombres = nombresDelRepo().concat(DE_LA_TAREA_NOCTURNA);
   nombres = Array.from(new Set(nombres));
   console.log('  el repositorio nombra ' + nombres.length + ' funciones api_ (grep, sin lista escrita a mano)');
@@ -166,6 +159,24 @@ async function main(){
   }
   console.log('  foto rehecha: ' + foto.vigentes + ' vigentes · ' +
               foto.ya_no_se_nombran + ' que ya no se nombran · medida el ' + foto.medido_el);
+
+  /* 2. LAS CARAS, AHORA QUE LA FOTO ES DE ESTA CORRIDA. Si las identidades
+        no distinguen limpio de roto, lo que digan despues no vale nada. */
+  let ok = true;
+  try {
+    ok = pintarCaras('arnes de api_sin_uso_sin_permiso', await rpc('api_caras_v1', { p_cual: 'api_sin_uso' })) && ok;
+    ok = pintarCaras('arnes de los permisos',            await rpc('api_caras_v1', { p_cual: 'permisos'   })) && ok;
+  } catch (e){
+    console.log('NO SE PUDO CORRER EL ARNES: ' + e.message);
+    console.log('No medido no es limpio: el push se corta.');
+    console.log('midio: NO SE PUDO correr api_caras_v1 — ' + e.message);
+    process.exit(1);
+  }
+  if (!ok){
+    console.log('LA PUERTA ESTA CIEGA: una cara no dio lo que tenia que dar.');
+    console.log('midio: el arnes de las identidades FALLO');
+    process.exit(1);
+  }
 
   /* 3. LAS TRES IDENTIDADES, corridas AHORA contra la foto de recien. */
   const claves = ['api_sin_uso_sin_permiso', 'public_cerrada_a_anon', 'retiradas_sin_permiso'];
