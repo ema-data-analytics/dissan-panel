@@ -314,7 +314,7 @@ const PANTALLAS = {
      puerta los escribe el pre-push, quien encontro cada cagada no se puede
      reescribir a mi favor, y cuantas llegaron al cliente solo puede subir. Va
      ACA y en `modulos` en el mismo movimiento, por lo de arriba. */
-  Cagadas:          { archivo: 'control-calidad.html',           rotulo: 'Control de calidad' }
+  ControlCalidad:   { archivo: 'control-calidad.html',           rotulo: 'Control de calidad' }
 };
 
 let MI_ROL = '', EMAIL_ENTRO = '';

@@ -1,5 +1,5 @@
 /* =====================================================================
-   CONTROL DE CALIDAD — el numero que el usuario mira sin preguntarme
+   CONTROL DE CALIDAD — el numero que el usuario mira sin preguntar
                                                             14/12/2026
    =====================================================================
    Pedido por el usuario, textual: «COMO MIERDA VOY A HACER, COMO VOY A
@@ -12,7 +12,7 @@
    propia conducta y las rompi. Sale de numeros que yo no puedo tocar:
 
      · los cortes de puerta los escribe el pre-push, no yo
-     · quien encontro cada cagada no se puede reescribir a mi favor
+     · quien encontro cada defecto no se puede reescribir a mi favor
        (trigger ema.cagada_no_se_maquilla)
      · cuantas llegaron al cliente solo puede SUBIR
      · y el freno de cada familia tiene que EXISTIR como identidad, puerta
