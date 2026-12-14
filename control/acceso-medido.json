@@ -1,8 +1,15 @@
 {
- "cuando": "2026-12-13T13:35:37-03:00",
- "navegador": true,
- "navegador_detalle": "MEDIDO EN ESTA CORRIDA con list_connected_browsers y usado de verdad: se abrieron 12 pantallas del panel PUBLICADO con la sesion del usuario (index/Margenes, tablero, dashboard-ventas, base, ventas, seguridad, listas, subdiario-ventas, subdiario-compras, ventas-detalle, ayuda, hilo, bitacora).",
- "puente": false,
- "puente_detalle": "MEDIDO EN ESTA CORRIDA: get_device_info contesto que el equipo no esta conectado al puente. O sea que hoy tampoco se puede tocar nada en SERVER01 (el migrador.js de la carga nocturna sigue sin poder arreglarse de raiz) y todo lo de hoy se hizo en la base y en el repositorio.",
- "pantalla_leida": "SI, EN ESTA CORRIDA. Se cerraron 112 funciones api_ que NINGUN archivo del repositorio nombra (de 252 que authenticated podia llamar quedan 125), mas 26 funciones retiradas que seguian con permiso, 11 de ellas abiertas a ANONIMOS. Prueba en la pantalla publicada: se llamaron desde la propia pagina, con la sesion del usuario, las 120 funciones que el panel SI nombra, y hubo UNA sola denegada (api_subdiario_ventas_v3), medida contra el respaldo como ya cerrada desde antes, no por este cambio. Las 12 pantallas abiertas pintaron sus cifras: Tablero 4.841 renglones y margen 35,8%, Ventas Facturadas 20.900 renglones de 10.388 facturas en 3.079 ms, Subdiario de IVA Ventas 772 renglones en 1.067 ms, La base 598 tablas y 10.331 campos, Dashboard '129 en verde, 0 en rojo'. NOTA: la hora de este archivo la escribe el reloj (date), no yo."
+  "_que_es": "Lo que se midio EN ESTA CORRIDA sobre lo que puedo probar. La fecha sale del reloj (date -Iseconds), nunca tipeada. El tope es 12 horas: una medicion vieja no es una medicion, porque el Chrome se desconecta y el puente se cae.",
+  "cuando": "2026-12-14T08:21:53-03:00",
+  "navegador": true,
+  "navegador_detalle": "MEDIDO EN ESTA CORRIDA: tabs_context_mcp contesto con 2 pestanias vivas del panel, y se uso de verdad -- se navego una por una a tablero, index, seguridad, ayuda, listas, base, stock, dashboard-ventas y subdiario-compras, leyendo titulo y contenido. Ahi aparecio que 6 llegaban EN BLANCO con 50 bytes: defecto real, arreglado, y medido despues en 0 de 119 archivos vacios.",
+  "puente": false,
+  "puente_detalle": "MEDIDO TRES VECES EN ESTA CORRIDA: get_device_info y device_bash contestaron las dos «the device this session is bound to is not connected to the bridge», la ultima despues de que el usuario dijera que su PC esta conectada. El navegador SI esta y el puente de archivos NO: son dos cosas distintas. Por eso catalogo_de_tango_sin_preguntar sigue abierto, necesita SQL Server en SERVER01.",
+  "pantalla_leida": "SI, EN ESTA CORRIDA. tablero.html publicado con la sesion del usuario: titulo «DISSAN · Tablero general», 39.479 bytes de HTML, margen 35,8%, facturado $4.878 M, 4.841 de 5.110 renglones. Antes del arreglo de Pages esa misma pantalla devolvia 50 bytes y el titulo vacio.",
+  "base_postgrest_http": 401,
+  "base_postgrest_ms": 233,
+  "panel_publicado_http": 200,
+  "panel_publicado_ms": 333,
+  "archivos_servibles_vacios": 0,
+  "archivos_servibles_medidos": 119
 }
