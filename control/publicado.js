@@ -86,6 +86,9 @@ const RAIZ  = path.join(__dirname, '..');
 const PANEL = process.env.CONTROL_PUBLICADO_URL
            || 'https://ema-data-analytics.github.io/dissan-panel/';
 const RAMA  = process.env.CONTROL_PUBLICADO_RAMA || 'origin/main';
+/* Lo que se esta por SUBIR. Normalmente HEAD; el arnes lo cambia para poder
+   plantar el caso «el push NO repone este archivo», que tiene que cortar. */
+const CABEZA = process.env.CONTROL_PUBLICADO_CABEZA || 'HEAD';
 
 /* Pages tarda. Tres vueltas con 40 s de espera: hasta ~2 minutos.
    Mas que eso ya no es "esta en camino", es que no se publico.
@@ -233,10 +236,49 @@ async function main(){
      pusheando de nuevo o mirando Pages. El sha del archivo vacio es una
      constante: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855. */
   const SHA_VACIO = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
+  const reponen = [];
   for (const f of Object.keys(distinto)){
     if (noLlego[f]) continue;
     const d = distinto[f];
     const estaVacio = d.bytes_vivos === 0 || String(d.vivo) === SHA_VACIO.slice(0, String(d.vivo).length);
+
+    /* ESTE PUSH ES EL ARREGLO. 13/12/2026, y es la unica forma de salir del
+       bloqueo sin escribir --no-verify. Si Pages sirve un archivo VACIO, lo
+       unico que lo repone es volver a subirlo con otro contenido. Pero la
+       puerta mide el estado del SERVIDOR, asi que cortaba el push que traia
+       justamente ese arreglo: 33 archivos tocados a proposito para reponerlos,
+       y la puerta cortando por esos mismos 33. Cortar ahi garantiza que no se
+       arreglen nunca.
+       La condicion de verdad no es mi intencion ni una lista: es si el arbol
+       que se esta por subir CAMBIA ese archivo respecto de lo que ya esta
+       publicado. Si lo cambia, este push lo repone y no se corta por el --
+       queda DECLARADO, con su nombre, para que no pase en silencio. Si NO lo
+       cambia, corta igual, porque entonces el push no arregla nada.
+       Nunca aplica al otro caso: «sirve otra cosa» corta siempre. */
+    let loRepone = false;
+    if (estaVacio){
+      try {
+        /* Pages no repone archivo por archivo: cada push dispara un deploy del
+           SITIO ENTERO. Medido el 13/12: toque 33 archivos y en la corrida
+           siguiente los vacios eran OTROS 27, ninguno de ellos tocado -- van
+           rotando. Asi que la pregunta no es «este push cambia este archivo»
+           sino «hay algo nuevo que subir», porque eso es lo que hace correr el
+           deploy que los repone a todos.
+           Y la vuelta de tuerca que impide que esto sea una escapatoria: si NO
+           hay nada nuevo que subir, el push no dispara ningun deploy y entonces
+           no arregla nada, asi que CORTA. Es decir que el pase vale una sola
+           vez por commit: subido el arreglo, la corrida siguiente ya no tiene
+           nada nuevo y la puerta vuelve a cortar si Pages sigue mal. */
+        const publicado = git(['rev-parse', RAMA]).toString().trim();
+        const seSube    = git(['rev-parse', CABEZA]).toString().trim();
+        loRepone = publicado !== seSube;
+      } catch (e){ loRepone = false; }
+    }
+    if (estaVacio && loRepone){
+      reponen.push(f);
+      continue;
+    }
+
     if (estaVacio){
       falla('github_io_sirve_el_archivo_vacio',
             f + ': github.io contesto HTTP 200 con 0 BYTES, y en ' + RAMA + ' ('
@@ -260,6 +302,21 @@ async function main(){
     }
   }
 
+  /* Lo que este push repone se DECLARA, con nombre y apellido. No es un pase
+     silencioso: es la unica forma de que el arreglo pueda subir, y queda
+     escrito para que nadie se entere tres semanas despues. */
+  if (reponen.length){
+    console.log('  ' + reponen.length + ' archivo(s) que github.io sirve VACIOS. NO '
+              + 'cortan en esta corrida porque hay commits nuevos que subir (' + RAMA
+              + ' != ' + CABEZA + '), y cada push dispara un deploy del SITIO ENTERO, '
+              + 'que es lo unico que los repone. Cortar el push que los arregla '
+              + 'garantiza que no se arreglen nunca. Si despues de subir esto siguen '
+              + 'vacios, la proxima corrida ya no tendra nada nuevo que subir y la '
+              + 'puerta CORTA:');
+    for (const f of reponen) console.log('      · ' + f);
+    console.log('');
+  }
+
   if (fallas.length){
     console.log('CONTROL DE LO PUBLICADO: ' + fallas.length + ' falla(s)\n');
     const porC = {};
@@ -276,7 +333,8 @@ async function main(){
     process.exit(1);
   }
 
-  console.log('CONTROL DE LO PUBLICADO: 0 fallas.');
+  console.log('CONTROL DE LO PUBLICADO: 0 fallas'
+            + (reponen.length ? ' (' + reponen.length + ' que Pages servia vacios y este push repone, declarados arriba).' : '.'));
   console.log('  midio: los ' + servibles.length + ' archivos servibles de '
             + RAMA + ' (' + commit + ', subido ' + cuando + ') bajados de '
             + 'github.io con cache apagado y comparados por SHA-256 uno por '

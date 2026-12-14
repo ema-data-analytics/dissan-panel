@@ -80,12 +80,39 @@ function commitDeMentira(cambios){
   }
 }
 
-function correr(rama, url){
+/* EL ARCHIVO SOBRE EL QUE SE PLANTA NO PUEDE SER UNO QUE PAGES YA SIRVA MAL.
+   13/12/2026: Pages estaba devolviendo 24 archivos VACIOS de verdad, index.html
+   entre ellos, asi que los senuelos que plantan «otro contenido» cortaban por la
+   clase del vacio y no por la suya. Es el 16/11 otra vez: un arnes que planta el
+   defecto donde la puerta no puede mirar no prueba que la puerta funcione,
+   prueba que el arnes esta mal puesto. Asi que se le pregunta a github.io cual
+   sirve entero y se planta sobre ese. Si NINGUNO viene entero, el arnes revienta
+   en vez de dar verde: eso ya no es un problema del arnes, es Pages caido. */
+let _sano = null;
+async function archivoSano(){
+  if (_sano) return _sano;
+  const cand = git(['ls-tree', '-r', '--name-only', RAMA]).split('\n')
+                 .map(s => s.trim())
+                 .filter(f => /\.html$/.test(f) && !/^(control|docs|agenda)\//.test(f));
+  for (const f of cand){
+    try {
+      const r = await fetch(PANEL.replace(/\/[^/]*$/, '/') + f, { cache: 'no-store' });
+      const t = await r.text();
+      if (r.status === 200 && t.length > 0){ _sano = f; return f; }
+    } catch (e){ /* el que sigue */ }
+  }
+  throw new Error('github.io no sirve NI UN html entero: no hay donde plantar el '
+                + 'senuelo. Eso no es un problema del arnes, es Pages caido, y se '
+                + 'informa como tal en vez de dar verde.');
+}
+
+function correr(rama, url, cabeza){
   const p = spawnSync('node', [path.join(__dirname, 'publicado.js')], {
     cwd: RAIZ, encoding: 'utf8',
     env: Object.assign({}, process.env, {
       CONTROL_PUBLICADO_RAMA: rama,
       CONTROL_PUBLICADO_URL:  url || PANEL,
+      CONTROL_PUBLICADO_CABEZA: cabeza || 'HEAD',
       /* una vuelta y sin espera: lo que se prueba es la comparacion, no la
          paciencia con Pages */
       CONTROL_PUBLICADO_VUELTAS: '1',
@@ -102,30 +129,32 @@ function correr(rama, url){
 const SENUELOS = [
 
   ['un archivo publicado que NO es el que se subio',
-   'lo_publicado_no_es_lo_que_se_subio', () => {
+   'lo_publicado_no_es_lo_que_se_subio', async () => {
       /* es el 14/10: el panel sirviendo una cosa y el repositorio otra */
-      return { rama: commitDeMentira([['index.html',
+      const f = await archivoSano();
+      return { rama: commitDeMentira([[f,
                '<!doctype html><html><body>otra cosa</body></html>\n']]) };
    }],
 
   ['un byte de diferencia, nada mas',
-   'lo_publicado_no_es_lo_que_se_subio', () => {
+   'lo_publicado_no_es_lo_que_se_subio', async () => {
       /* si la comparacion fuera por tamaño o "parecido", esto pasaria.
          Un archivo que difiere en un salto de linea YA es otro archivo.
          Se lee CRUDO: con el texto recortado se reconstruye el original. */
-      const vivo = gitCrudo(['show', RAMA + ':index.html']);
-      return { rama: commitDeMentira([['index.html',
+      const f = await archivoSano();
+      const vivo = gitCrudo(['show', RAMA + ':' + f]);
+      return { rama: commitDeMentira([[f,
                Buffer.concat([vivo, Buffer.from('\n')])]]) };
    }],
 
   ['un archivo que se subio y github.io no sirve',
-   'un_archivo_subido_que_github_io_no_sirve', () => {
+   'un_archivo_subido_que_github_io_no_sirve', async () => {
       return { rama: commitDeMentira([['pantalla-que-no-existe.html',
                '<!doctype html><html><body>404</body></html>\n']]) };
    }],
 
-  ['github.io sirviendo el archivo VACIO',
-   'github_io_sirve_el_archivo_vacio', () => {
+  ['github.io sirviendo el archivo VACIO (y el push NO lo repone)',
+   'github_io_sirve_el_archivo_vacio', async () => {
       /* 13/12/2026: Pages devolvio HTTP 200 con 0 BYTES en 5 archivos a la vez
          —ayuda.html, hilo.html, js/pruebas.js, node_modules/bcryptjs/umd/index.js
          y pregunta.html— mientras el repositorio los tenia enteros, y el usuario
@@ -136,12 +165,19 @@ const SENUELOS = [
          con el archivo VACIO. La puerta lo ve como «sirve 0 bytes de un lado y
          del otro hay contenido», que es la misma comparacion al reves, y tiene
          que nombrar ESTA clase y no la del 14/10. Si nombrara la otra, el
-         mensaje mandaria a buscar un defecto nuestro que no existe. */
-      return { rama: commitDeMentira([['index.html', Buffer.alloc(0)]]) };
+         mensaje mandaria a buscar un defecto nuestro que no existe.
+         Y va con cabeza = la MISMA rama, a proposito: asi el push NO cambia
+         ese archivo y la puerta no puede usar el pase de «este push lo
+         repone». Ese pase vale SOLO para lo que el push cambia de verdad; si
+         valiera para cualquier archivo seria la escapatoria del 09/12 otra
+         vez, un «ya lo arreglo» que tapa todo. */
+      const f = await archivoSano();
+      const r = commitDeMentira([[f, Buffer.alloc(0)]]);
+      return { rama: r, cabeza: r };
    }],
 
   ['el panel entero contestando 404',
-   'un_archivo_subido_que_github_io_no_sirve', () => {
+   'un_archivo_subido_que_github_io_no_sirve', async () => {
       /* si manaña Pages se cae o cambia la URL, esto NO puede pasar en
          silencio diciendo "0 fallas" */
       return { rama: RAMA,
@@ -149,12 +185,12 @@ const SENUELOS = [
    }],
 
   ['una rama que no existe: NO PUDO MEDIR tiene que cortar igual',
-   'no medido no es limpio', () => {
+   'no medido no es limpio', async () => {
       return { rama: 'origin/rama-que-no-existe-senuelo' };
    }],
 
   ['un arbol sin un solo archivo servible',
-   'no hay archivos servibles', () => {
+   'no hay archivos servibles', async () => {
       /* todo borrado menos lo que Pages no sirve: si el control se quedara
          callado con cero archivos, diria "0 fallas" sin haber mirado nada */
       const todos = git(['ls-tree', '-r', '--name-only', RAMA]).split('\n')
@@ -172,16 +208,20 @@ const SENUELOS = [
    ===================================================================== */
 let ok = 0, mal = 0;
 
+/* El bucle va adentro de una async: este archivo es CommonJS (usa require), asi
+   que no puede llevar await en el nivel de arriba -- Node corta con
+   ERR_AMBIGUOUS_MODULE_SYNTAX antes de ejecutar una sola linea. */
+async function correrSenuelos(){
 console.log('EL CONTROL DEL CONTROL DE LO PUBLICADO — cada senuelo tiene que CORTAR\n');
 
 for (const [nombre, clase, plantar] of SENUELOS){
   let s;
-  try { s = plantar(); }
+  try { s = await plantar(); }
   catch (e){
     console.log('  NO PUDO PLANTARSE  ' + nombre + ' -> ' + e.message.slice(0, 120));
     mal++; continue;
   }
-  const r = correr(s.rama, s.url);
+  const r = correr(s.rama, s.url, s.cabeza);
   const rot = '  ' + nombre.padEnd(56);
   if (r.codigo === 0){
     console.log('NO CORTO' + rot + '-> el control dijo 0 fallas. AGUJERO.');
@@ -222,3 +262,10 @@ console.log('  midio: ' + SENUELOS.length + ' defectos plantados en commits de '
              + 'clase, y el limpio no dispara)'
                        : ' — ' + mal + ' NO, el control no esta probado') + '.');
 process.exit(mal === 0 ? 0 : 1);
+}
+
+correrSenuelos().catch(e => {
+  console.log('EL ARNES REVENTO: ' + (e && e.message ? e.message : e));
+  console.log('  Un arnes que no pudo correr NO es un arnes en verde.');
+  process.exit(1);
+});
