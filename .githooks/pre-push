@@ -324,7 +324,16 @@ correr "el ipc"             control/ipc.js        node control/ipc.js
 # Corre SIEMPRE, no segun que archivos cambien: un pedido se puede poner en
 # rojo sin que yo toque una linea -hoy paso, con los sinonimos que DISSAN
 # corrigio en Tango-. Tarda unos segundos.
-correr "los pedidos del cliente" control/pedido.js node control/pedido.js
+#
+# Y VA AL FINAL, no aca. 13/12/2026: uno de sus pedidos
+# -todo_el_sistema_en_verde- CUENTA LAS PUERTAS EN ROJO, y corriendo en este
+# lugar leia la ultima corrida anotada de las puertas 28 a 31, que es la del
+# push ANTERIOR. Asi que cortaba tres pushes seguidos por puertas que en ESTA
+# corrida ya estaban en verde -medido: las cuatro en verde y el pedido contando
+# 3, 2 y 1 fallas de la corrida vieja-. Es la misma familia que el bucle que
+# arregle esa misma mañana con la columna ema.puerta.mide_pedidos: un control
+# alimentado por un resultado viejo no mide el estado, mide el pasado.
+# Un pedido que mide las puertas corre DESPUES de las puertas.
 
 # PUERTA 28 - LO QUE PIDIO EL USUARIO, CON SU NUMERO.             10/12/2026
 # Dicho por el, textual: «EL CONTROL TUYO ES AL MOMENTO DEL CHAT».
@@ -410,6 +419,14 @@ correr "las api sin uso"  control/apis.js       node control/apis.js
 # Corre SIEMPRE: un tema abierto no corta —es trabajo en curso— pero darlo por
 # terminado a medias si, y eso no depende de que yo toque ningun archivo.
 correr "probar es probar todo" control/probado.js node control/probado.js
+
+# PUERTA 27 - LOS PEDIDOS DEL CLIENTE, Y VA LA ULTIMA.    movida el 13/12/2026
+# Su pedido todo_el_sistema_en_verde CUENTA LAS PUERTAS EN ROJO, asi que tiene
+# que correr cuando TODAS las de arriba ya se anotaron. Corriendo en su lugar
+# viejo -entre el ipc y la 28- leia la ultima corrida de las cuatro ultimas
+# puertas, que era la del push ANTERIOR, y cortaba por fallas que en esta
+# corrida ya estaban arregladas. Paso tres pushes seguidos.
+correr "los pedidos del cliente" control/pedido.js node control/pedido.js
 
 echo ""
 # EL ARBOL NO SE TOCA MIENTRAS LAS PUERTAS MIDEN (11/12: edite un archivo
