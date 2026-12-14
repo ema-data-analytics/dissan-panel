@@ -390,6 +390,27 @@ correr "los pendientes vencidos" control/pendientes.js node control/pendientes.j
 # que esto se puede abrir solo sin que nadie toque un archivo.
 correr "las api sin uso"  control/apis.js       node control/apis.js
 
+# PUERTA 31 — "PROBAR" ES PROBAR TODAS LAS OPCIONES.          13/12/2026
+# Pedido por el usuario, textual: «QUE CUANDO TE DIGA PROBA, PROBA, Y PROBA
+# TODO, TODAS LAS POSIBILIDADES DE PRUEBAS SOBRE EL TEMA QUE TE CONSULTO... Y NO
+# ME RESPONDAS LO PROBE, Y NO HICISTE UNA BOSTA».
+# Las 30 puertas que habia miden EL PRODUCTO. Ninguna miraba si, cuando digo
+# "lo probe", probe el tema ENTERO o el unico caso que a mi me cerraba — que es
+# el mecanismo 5 de mis 281 cagadas, 25 defectos, con la linea mas recta de
+# todas: 24/09 «probado 100%» sobre la base, 16/11 probe la funcion por consola
+# con COLOPLAST y dije "probada la pantalla" (el usuario la abrio con ICU y
+# faltaban dos secciones), 09/12 «probado 4 de 4» sobre dos tablas de mentira
+# que cree yo en el momento.
+# Los casos de cada tema los genera la BASE desde su catalogo —un caso por cada
+# argumento de la funcion, mas los diez que ya mordieron antes— porque una lista
+# tipeada por mi se come uno: el 13/12 tipee la de funciones del repositorio y
+# se me comieron DOCE. Y la base no deja mentir: un ok sin decir que se midio,
+# un "no se puede" con veredicto, marcar un caso que no existe, declarar sin
+# motivo, o cerrar un tema con un caso sin medir o fallado, se RECHAZAN.
+# Corre SIEMPRE: un tema abierto no corta —es trabajo en curso— pero darlo por
+# terminado a medias si, y eso no depende de que yo toque ningun archivo.
+correr "probar es probar todo" control/probado.js node control/probado.js
+
 echo ""
 # EL ARBOL NO SE TOCA MIENTRAS LAS PUERTAS MIDEN (11/12: edite un archivo
 # con el push corriendo y la medicion quedo partida al medio). Si cambio,
