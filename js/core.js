@@ -309,7 +309,12 @@ const PANTALLAS = {
      que le falta a cada una. Se agrega ACA y en `modulos` en el mismo
      movimiento: esta lista es a mano y se queda corta sin avisar, y el 20/11
      eso le dibujo a anibal un renglon apagado con un aviso que ni era cierto. */
-  BaseFicha:        { archivo: 'base.html',              rotulo: 'La base, tabla por tabla' }
+  BaseFicha:        { archivo: 'base.html',              rotulo: 'La base, tabla por tabla' },
+  /* 14/12/2026 — el marcador de MI desempeño, no el del sistema. Los cortes de
+     puerta los escribe el pre-push, quien encontro cada cagada no se puede
+     reescribir a mi favor, y cuantas llegaron al cliente solo puede subir. Va
+     ACA y en `modulos` en el mismo movimiento, por lo de arriba. */
+  Cagadas:          { archivo: 'cagadas.html',           rotulo: 'Mis cagadas' }
 };
 
 let MI_ROL = '', EMAIL_ENTRO = '';

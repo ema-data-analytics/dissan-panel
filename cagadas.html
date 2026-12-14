@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DISSAN · Mis cagadas</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css?v=31">
+<link rel="stylesheet" href="css/tablero-db.css?v=5">
+
+</head>
+<body>
+
+<!-- ================== LOGIN ================== -->
+<div id="login-wrap">
+  <div class="login-box">
+    <div class="marca">CAPA INTELIGENTE</div>
+    <h1 class="login-tit">Ingresar al panel DISSAN</h1>
+
+    <label class="fl">Usuario</label>
+    <input id="l-user" class="fi" autocomplete="username" spellcheck="false">
+
+    <label class="fl">Contraseña</label>
+    <div class="clave">
+      <input id="l-pass" class="fi" type="password" autocomplete="current-password">
+      <button type="button" class="ojo" id="l-ojo" onclick="verClave()"
+              aria-label="Mostrar la contraseña" aria-pressed="false"></button>
+    </div>
+
+    <button id="l-btn" class="btn" onclick="entrar()">Entrar</button>
+    <div id="l-err" class="err"></div>
+    <div class="pie">Mismo usuario y contraseña que el panel de siempre</div>
+  </div>
+</div>
+
+<!-- ================== APP ================== -->
+<div id="app" hidden data-modulo="Cagadas">
+  <div id="shell">
+    <div id="sidebar">
+      <div class="marca">
+        <div class="marca-sistema">Capa Inteligente</div>
+        <div class="marca-pie">DISSAN</div>
+      </div>
+      <div class="marca-logos">
+        <img class="marca-logo" src="img/ema.png" alt="EMA Data Analytics">
+        <span class="marca-socio"><img src="img/macromanager.png" alt="MACROmanager Consultora"></span>
+      </div>
+      <nav id="menuLateral"></nav>
+      <div id="panelUsuario">
+        <div class="avatar" id="avatarInicial">?</div>
+        <div class="datos">
+          <div class="nombre" id="nombreUsuario">&mdash;</div>
+          <div class="rol" id="rolUsuario">&mdash;</div>
+        </div>
+        <button id="btnSalir" onclick="salir()" title="Cerrar sesion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg></button>
+      </div>
+    </div>
+
+    <div id="areaContenido">
+      <div id="topbar">
+        <div id="tituloModulo">Mis cagadas</div>
+        <div id="fechaHoy"></div>
+      </div>
+      <div id="contenido">
+<div class="db" id="cgRaiz">
+
+  <div class="db-sec">Lo que mide esta pantalla</div>
+  <p class="cg-bajada">Los numeros de abajo miden <b>mi desempeño</b>, no el de tu sistema. Estan
+  aca para que los mires cuando quieras <b>sin preguntarme</b>, porque mi palabra ya no alcanza:
+  escribi 17 reglas sobre mi propia conducta y las rompi.</p>
+
+  <div id="cgEstado"></div>
+  <div id="cgBloques"></div>
+
+  <div class="db-sec">Las 281, familia por familia</div>
+  <p class="cg-bajada">Cada una dice <b>que la frena hoy</b>, y la base rechaza que le invente un
+  control que no exista. Las que no se pueden frenar estan declaradas con el motivo, no tapadas.</p>
+  <div id="cgFamilias"></div>
+
+</div>
+
+<style>
+  .cg-bajada{color:var(--gris);max-width:70ch;line-height:1.55;margin:0 0 18px}
+  .cg-bloque{background:var(--caja);border:1px solid var(--borde);border-radius:12px;
+             padding:16px 18px;margin:0 0 14px}
+  .cg-bloque h3{margin:0 0 12px;font-size:.78rem;letter-spacing:.09em;text-transform:uppercase;
+                color:var(--gris);font-weight:700}
+  .cg-fila{display:flex;align-items:baseline;gap:14px;padding:9px 0;border-top:1px solid var(--borde)}
+  .cg-fila:first-of-type{border-top:0}
+  .cg-num{font-size:1.65rem;font-weight:800;color:var(--texto);min-width:3.2ch;text-align:right;
+          font-variant-numeric:tabular-nums;line-height:1.1}
+  .cg-num.ok{color:var(--verde)}
+  .cg-num.mal{color:#E5484D}
+  .cg-txt{flex:1;min-width:0}
+  .cg-dato{font-weight:600;color:var(--texto)}
+  .cg-det{color:var(--gris);font-size:.86rem;line-height:1.45;margin-top:2px;overflow-wrap:anywhere}
+  @media (max-width:560px){ .cg-fila{flex-wrap:wrap} .cg-num{min-width:auto;text-align:left} }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="js/core.js?v=27"></script>
+<script src="js/bajar-formatos.js?v=10"></script>
+<script src="js/bajar.js?v=10"></script>
+<script src="js/filas.js?v=5"></script>
+<script src="js/cagadas.js?v=1"></script>
+</body>
+</html>
