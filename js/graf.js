@@ -79,3 +79,4 @@ function dbConectarTips(raiz){
     })(graficos[g]);
   }
 }
+/* 13/12/2026: github.io lo servia VACIO (HTTP 200, 0 bytes) mientras el repositorio lo tenia entero. Esta linea cambia el contenido para que el CDN de Pages lo reponga en todos sus nodos. */

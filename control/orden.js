@@ -155,3 +155,4 @@ const sesion = require('./sesion.js');
   }
   console.log('LO QUE PIDIO EL USUARIO: 0 fallas. Cada numero que escribio esta en lo que se entrega.');
 })().catch(e => { console.log('LO QUE PIDIO EL USUARIO: revento — ' + e.message); process.exit(1); });
+/* 13/12/2026: github.io lo servia VACIO (HTTP 200, 0 bytes) mientras el repositorio lo tenia entero. Esta linea cambia el contenido para que el CDN de Pages lo reponga en todos sus nodos. */

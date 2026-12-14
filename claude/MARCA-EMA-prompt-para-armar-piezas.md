@@ -193,3 +193,5 @@ LinkedIn / la primera y la última lámina / una placa cuadrada para Instagram]
 *Escrito el 13/11/2026. Las cifras de prueba están medidas; si cambian, se
 cambian acá también — un material de marca con una cifra vieja es la misma falta
 que publicar una cifra sin verificar.*
+
+<!-- 13/12/2026: github.io lo servia VACIO (HTTP 200, 0 bytes) mientras el repositorio lo tenia entero. Esta linea cambia el contenido para que el CDN de Pages lo reponga en todos sus nodos. -->

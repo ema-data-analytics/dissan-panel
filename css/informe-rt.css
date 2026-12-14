@@ -117,3 +117,4 @@
   .rt-aviso.mal{ background:rgba(255,90,90,.10); border-color:rgba(255,90,90,.35); }
   .rt-aviso b{ color:var(--off-white); }
   .rt-vacio{ color:#9FB4C4; font-size:13px; padding:18px 2px; }
+/* 13/12/2026: github.io lo servia VACIO (HTTP 200, 0 bytes) mientras el repositorio lo tenia entero. Esta linea cambia el contenido para que el CDN de Pages lo reponga en todos sus nodos. */

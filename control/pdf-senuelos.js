@@ -238,3 +238,4 @@ console.log('  midio: ' + SENUELOS.length + ' defectos plantados de a uno en un 
                        : ' — ' + mal + ' NO, el control no esta probado') + '.');
 console.log('  los senuelos quedaron en ' + base);
 process.exit(mal === 0 ? 0 : 1);
+/* 13/12/2026: github.io lo servia VACIO (HTTP 200, 0 bytes) mientras el repositorio lo tenia entero. Esta linea cambia el contenido para que el CDN de Pages lo reponga en todos sus nodos. */
