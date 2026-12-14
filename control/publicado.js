@@ -44,6 +44,18 @@
    no sea texto servible, porque ahi la comparacion de bytes por HTTP se
    complica sin agregar nada: si una imagen no esta, la pantalla lo grita.
 
+   Y LO QUE NO PUEDE VER, medido el 13/12/2026: GitHub Pages sirve desde
+   varios nodos de su CDN, y esta puerta pega SIEMPRE al que le toca al
+   contenedor. Ese dia el nodo que le tocaba AL NAVEGADOR DEL USUARIO tenia
+   cacheada una respuesta VACIA de index.html — HTTP 200, content-length 0,
+   etag "6b1f3ff1-0" (el -0 ES el tamanio), tres veces seguidas — mientras
+   esta puerta recibia del suyo etag W/"6b1f3ff1-204e", los 8270 bytes
+   enteros, y cantaba «63 de 63 identicos» con razon. O sea que por la URL
+   de entrada el panel le llegaba EN BLANCO y la puerta no podia saberlo.
+   No hay forma de medirlo desde aca: se mide desde el navegador del
+   usuario, y eso vive en el caso «abierta en la pantalla PUBLICADA» de la
+   puerta 31. Se declara en vez de fingir que esta cubierto.
+
    Se corre solo: `node control/publicado.js`
    ===================================================================== */
 

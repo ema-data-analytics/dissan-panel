@@ -179,5 +179,13 @@
 <script src="js/bajar-formatos.js?v=10"></script>
 <script src="js/bajar.js?v=10"></script>
 <script src="js/margen.js?v=9"></script>
+<!-- 13/12/2026: un edge del CDN de GitHub Pages tenia cacheada una respuesta
+     VACIA de este archivo. Medido desde el navegador del usuario: HTTP 200 con
+     content-length 0 y etag "6b1f3ff1-0" (el -0 ES el tamanio), tres veces
+     seguidas, mientras el contenedor recibia etag W/"6b1f3ff1-204e" = 8270
+     bytes, el archivo entero. O sea que por la URL de entrada el panel le
+     llegaba EN BLANCO y control/publicado.js no lo veia, porque mide desde el
+     contenedor y le toca otro edge. Este comentario existe para cambiar el
+     contenido del archivo y obligar al CDN a reponerlo. -->
 </body>
 </html>
