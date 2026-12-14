@@ -92,8 +92,12 @@ const RAMA  = process.env.CONTROL_PUBLICADO_RAMA || 'origin/main';
    El senuelo las baja a 1 y 0: lo que prueba es la comparacion, no la
    espera, y tres senuelos esperando 2 minutos cada uno serian 6 minutos
    de pre-push por nada. */
-const REINTENTOS = Number(process.env.CONTROL_PUBLICADO_VUELTAS || 3);
+let   REINTENTOS = Number(process.env.CONTROL_PUBLICADO_VUELTAS || 3);
 const ESPERA_MS  = Number(process.env.CONTROL_PUBLICADO_ESPERA_MS || 40000);
+/* Vueltas de mas SOLO cuando lo que queda son archivos que Pages devuelve
+   VACIOS: eso se recupera solo pero tarda. Nunca infinitas -- una puerta que
+   espera para siempre es una puerta que no corta. 8 x 40 s = 5 min y medio. */
+const VUELTAS_SI_VACIO = Number(process.env.CONTROL_PUBLICADO_VUELTAS_VACIO || 8);
 
 /* los que Pages sirve y se pueden comparar byte a byte por HTTP */
 const EXT = /\.(html|js|mjs|css)$/;
@@ -190,6 +194,22 @@ async function main(){
       }
     }
     pendientes = quedan;
+
+    /* 13/12/2026: cuando lo que queda son archivos que Pages devuelve VACIOS,
+       no es que el deploy este en camino: es su CDN rotando entradas rotas, y
+       se recupera solo pero tarda mas que las tres vueltas de siempre. Medido
+       ese dia: de 5 vacios se paso a 2 en seis minutos, y otro se vacio en el
+       medio. Asi que a ese caso se le dan vueltas de mas en vez de cortar
+       enseguida — pero NUNCA infinitas, porque una puerta que espera para
+       siempre es una puerta que no corta. */
+    const soloVacios = pendientes.length > 0
+      && pendientes.every(f => distinto[f] && distinto[f].bytes_vivos === 0);
+    if (soloVacios && vuelta === REINTENTOS && REINTENTOS < VUELTAS_SI_VACIO){
+      console.log('  los ' + pendientes.length + ' que quedan vienen VACIOS de '
+                + 'Pages, no distintos. Eso se recupera solo: sigo hasta la '
+                + 'vuelta ' + VUELTAS_SI_VACIO + '.');
+      REINTENTOS = VUELTAS_SI_VACIO;
+    }
   }
 
   /* ---- 4. el veredicto ----------------------------------------------- */
@@ -200,17 +220,44 @@ async function main(){
         + 'usuario le va a dar 404, y el menu igual se la va a ofrecer porque '
         + 'el menu sale de la base. Es el 14/10.');
 
+  /* DOS FALLAS DISTINTAS QUE ESTA PUERTA TRATABA IGUAL, Y SE VIO EL 13/12/2026.
+     «github.io sirve OTRO contenido» es el defecto del 14/10 y es NUESTRO: se
+     publico lo que no era. «github.io sirve el archivo VACIO» no es nuestro:
+     el archivo subido esta bien y el CDN de Pages devuelve 0 bytes. Ese dia
+     corto con 5 archivos vacios (ayuda.html, hilo.html, js/pruebas.js,
+     node_modules/bcryptjs/umd/index.js, pregunta.html) y el mensaje acusaba del
+     14/10 a algo que no lo era; medido 6 minutos despues, 3 de esos 5 ya venian
+     enteros y otro se habia vaciado. Rota solo. Las dos CORTAN igual —un panel
+     que sirve una pantalla en blanco no anda, venga de donde venga— pero el
+     motivo tiene que decir la verdad, porque de eso depende que se arregle
+     pusheando de nuevo o mirando Pages. El sha del archivo vacio es una
+     constante: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855. */
+  const SHA_VACIO = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
   for (const f of Object.keys(distinto)){
     if (noLlego[f]) continue;
     const d = distinto[f];
-    falla('lo_publicado_no_es_lo_que_se_subio',
-          f + ': github.io sirve sha ' + d.vivo + ' (' + d.bytes_vivos
-        + ' bytes) y en ' + RAMA + ' (' + commit + ') el sha es ' + d.subido
-        + '. Despues de ' + REINTENTOS + ' vueltas con '
-        + (ESPERA_MS / 1000) + ' s de espera sigue distinto, asi que no es que '
-        + 'Pages este en camino: lo publicado NO es lo que se subio. Eso es '
-        + 'exactamente el 14/10 — dije que estaba listo y el panel servia '
-        + 'codigo de nueve dias antes.');
+    const estaVacio = d.bytes_vivos === 0 || String(d.vivo) === SHA_VACIO.slice(0, String(d.vivo).length);
+    if (estaVacio){
+      falla('github_io_sirve_el_archivo_vacio',
+            f + ': github.io contesto HTTP 200 con 0 BYTES, y en ' + RAMA + ' ('
+          + commit + ') el archivo esta entero (sha ' + d.subido + '). Despues de '
+          + REINTENTOS + ' vueltas con ' + (ESPERA_MS / 1000) + ' s de espera sigue '
+          + 'vacio. NO es el defecto del 14/10: lo que se subio esta bien, lo que '
+          + 'devuelve el CDN de Pages esta vacio, y el usuario ve una pantalla EN '
+          + 'BLANCO. Corta igual, porque un panel que sirve una pantalla en blanco '
+          + 'no anda. Se arregla volviendo a pushear para que Pages reponga el '
+          + 'archivo en todos sus nodos; si vuelve a pasar en varias corridas '
+          + 'seguidas, hay que mirar el estado de Pages en GitHub.');
+    } else {
+      falla('lo_publicado_no_es_lo_que_se_subio',
+            f + ': github.io sirve sha ' + d.vivo + ' (' + d.bytes_vivos
+          + ' bytes) y en ' + RAMA + ' (' + commit + ') el sha es ' + d.subido
+          + '. Despues de ' + REINTENTOS + ' vueltas con '
+          + (ESPERA_MS / 1000) + ' s de espera sigue distinto, asi que no es que '
+          + 'Pages este en camino: lo publicado NO es lo que se subio. Eso es '
+          + 'exactamente el 14/10 — dije que estaba listo y el panel servia '
+          + 'codigo de nueve dias antes.');
+    }
   }
 
   if (fallas.length){

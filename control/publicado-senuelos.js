@@ -124,6 +124,22 @@ const SENUELOS = [
                '<!doctype html><html><body>404</body></html>\n']]) };
    }],
 
+  ['github.io sirviendo el archivo VACIO',
+   'github_io_sirve_el_archivo_vacio', () => {
+      /* 13/12/2026: Pages devolvio HTTP 200 con 0 BYTES en 5 archivos a la vez
+         —ayuda.html, hilo.html, js/pruebas.js, node_modules/bcryptjs/umd/index.js
+         y pregunta.html— mientras el repositorio los tenia enteros, y el usuario
+         veia la pantalla EN BLANCO. La puerta corto con razon pero acusando del
+         14/10, que es otra cosa: ahi se publico lo que no era, aca se publico lo
+         correcto y el CDN lo sirve vacio. Como no se puede vaciar lo que sirve
+         github.io, el senuelo hace lo inverso y equivale: deja el repositorio
+         con el archivo VACIO. La puerta lo ve como «sirve 0 bytes de un lado y
+         del otro hay contenido», que es la misma comparacion al reves, y tiene
+         que nombrar ESTA clase y no la del 14/10. Si nombrara la otra, el
+         mensaje mandaria a buscar un defecto nuestro que no existe. */
+      return { rama: commitDeMentira([['index.html', Buffer.alloc(0)]]) };
+   }],
+
   ['el panel entero contestando 404',
    'un_archivo_subido_que_github_io_no_sirve', () => {
       /* si manaña Pages se cae o cambia la URL, esto NO puede pasar en
