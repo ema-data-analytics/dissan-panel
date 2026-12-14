@@ -77,9 +77,15 @@ const PLANTAR = process.env.CONTROL_PLANTAR || '';
    texto pelado dentro de edge/ y control/, donde viajan en plantillas. */
 function nombresDelRepo(){
   const cmd =
-    "{ grep -rhoE \"'api_[a-z0-9_]+'\" js/ *.html control/ 2>/dev/null | tr -d \"'\" ; " +
-    "  grep -rhoE '\"api_[a-z0-9_]+\"' js/ *.html control/ edge/ 2>/dev/null | tr -d '\"' ; " +
-    "  grep -rhoE 'api_[a-z0-9_]+' edge/ control/ 2>/dev/null ; } " +
+    /* 14/12/2026: FALTABA .claude/. El hook Stop llama a api_midio_algo_recien_v1
+       desde .claude/hooks/, que es codigo del repositorio igual que js/ o
+       control/, y el grep no lo miraba: la funcion quedaba como «no la nombra
+       nadie» y la puerta corto el push teniendo razon a medias -- se usa, pero
+       ella no podia verlo. Es la misma falta del 13/12 con los doce nombres
+       tipeados a mano, en su version «la lista de DONDE buscar». */
+    "{ grep -rhoE \"'api_[a-z0-9_]+'\" js/ *.html control/ .claude/ 2>/dev/null | tr -d \"'\" ; " +
+    "  grep -rhoE '\"api_[a-z0-9_]+\"' js/ *.html control/ edge/ .claude/ 2>/dev/null | tr -d '\"' ; " +
+    "  grep -rhoE 'api_[a-z0-9_]+' edge/ control/ .claude/ 2>/dev/null ; } " +
     "| sort -u | grep -vE '_vacia$|_filtrado$'";
   const salida = execSync(cmd, { cwd: RAIZ, shell: '/bin/bash', encoding: 'utf8' });
   return salida.split('\n').map(s => s.trim()).filter(Boolean);
