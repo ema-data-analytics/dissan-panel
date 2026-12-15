@@ -11,6 +11,18 @@
         ]
       }
     ],
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit|SendUserFile",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/no-sacar-cifras-del-cliente.sh",
+            "timeout": 35
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "hooks": [

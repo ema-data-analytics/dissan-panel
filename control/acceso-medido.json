@@ -1,15 +1,15 @@
 {
   "_que_es": "Lo que se midio EN ESTA CORRIDA sobre lo que puedo probar. La fecha sale del reloj (date -Iseconds), nunca tipeada. El tope es 12 horas: una medicion vieja no es una medicion, porque el Chrome se desconecta y el puente se cae.",
-  "cuando": "2026-12-14T08:21:53-03:00",
+  "cuando": "2026-12-15T17:54:47-03:00",
   "navegador": true,
-  "navegador_detalle": "MEDIDO EN ESTA CORRIDA: tabs_context_mcp contesto con 2 pestanias vivas del panel, y se uso de verdad -- se navego una por una a tablero, index, seguridad, ayuda, listas, base, stock, dashboard-ventas y subdiario-compras, leyendo titulo y contenido. Ahi aparecio que 6 llegaban EN BLANCO con 50 bytes: defecto real, arreglado, y medido despues en 0 de 119 archivos vacios.",
+  "navegador_detalle": "MEDIDO EN ESTA CORRIDA: tabs_context_mcp contesto con 6 pestanias vivas, se abrio una NUEVA con tabs_create_mcp y se navego a control-calidad.html publicada, leyendo la pantalla entera dos veces -antes y despues de cambiar el rotulo de la base-. La primera lectura, sobre una pestania dormida, devolvio la pantalla SIN datos: una pestania dormida no sirve para medir, hay que abrir una nueva.",
   "puente": false,
-  "puente_detalle": "MEDIDO TRES VECES EN ESTA CORRIDA: get_device_info y device_bash contestaron las dos «the device this session is bound to is not connected to the bridge», la ultima despues de que el usuario dijera que su PC esta conectada. El navegador SI esta y el puente de archivos NO: son dos cosas distintas. Por eso catalogo_de_tango_sin_preguntar sigue abierto, necesita SQL Server en SERVER01.",
-  "pantalla_leida": "SI, EN ESTA CORRIDA. tablero.html publicado con la sesion del usuario: titulo «DISSAN · Tablero general», 39.479 bytes de HTML, margen 35,8%, facturado $4.878 M, 4.841 de 5.110 renglones. Antes del arreglo de Pages esa misma pantalla devolvia 50 bytes y el titulo vacio.",
+  "puente_detalle": "MEDIDO EN ESTA CORRIDA: get_device_info contesto «the device this session is bound to is not connected to the bridge». El navegador SI esta y el puente de archivos NO: son dos cosas distintas. Por eso catalogo_de_tango_sin_preguntar sigue abierto, necesita SQL Server en SERVER01.",
+  "pantalla_leida": "SI, EN ESTA CORRIDA. control-calidad.html publicada con la sesion del usuario (A · ANIBAL · PRUEBAS en el perfil): 11 mediciones leidas en 2.145 ms, 34 controles que corren hoy, 139 identidades en verde de 139 activas, 238 defectos con freno + 43 declarados sin freno = 281 del conteo cerrado, 1 anotado despues, y la familia «publique cifras del cliente en algo que sale del proyecto» con su freno «no-sacar-cifras-del-cliente» a la vista. La base en la misma corrida: sum(cuantas) filter(del_conteo) = 281, anotados_despues = 1.",
   "base_postgrest_http": 401,
-  "base_postgrest_ms": 233,
+  "base_postgrest_ms": 364,
   "panel_publicado_http": 200,
-  "panel_publicado_ms": 333,
+  "panel_publicado_ms": 378,
   "archivos_servibles_vacios": 0,
   "archivos_servibles_medidos": 119
 }
